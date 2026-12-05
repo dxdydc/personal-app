@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">A Full</string>
+    <string name="title_activity_main">A Full</string>
+    <string name="package_name">com.eleazar.afull</string>
+    <string name="custom_url_scheme">com.eleazar.afull</string>
+</resources>

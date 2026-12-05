@@ -1,0 +1,27 @@
+{
+  "appId": "com.eleazar.afull",
+  "appName": "A Full",
+  "webDir": "public",
+  "backgroundColor": "#0d0d0d",
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1400,
+      "launchAutoHide": false,
+      "launchFadeOutDuration": 400,
+      "backgroundColor": "#1b0f2a",
+      "androidScaleType": "CENTER_CROP",
+      "showSpinner": false,
+      "splashFullScreen": true,
+      "splashImmersive": true,
+      "androidSplashResourceName": "splash"
+    },
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "updateUrl": "https://dxdydc.github.io/personal-app/latest.json",
+      "statsUrl": ""
+    }
+  }
+}

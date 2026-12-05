@@ -1,0 +1,16 @@
+node_modules/
+base.db
+base.db-*
+habitos-app.tar.gz
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+keystore/
+*.keystore
+.env
+docs/ota/bundle.zip
+ota/
+seed.local.js
+public/agenda-seed.json
+HABITOS.md
