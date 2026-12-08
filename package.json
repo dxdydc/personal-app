@@ -28,6 +28,7 @@
     "@capacitor/android": "^9.0.0",
     "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.0",
     "@capacitor/splash-screen": "^9.0.2",
     "@capgo/capacitor-updater": "^8.54.2",
     "archiver": "^8.0.0",

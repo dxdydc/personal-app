@@ -1,5 +1,5 @@
 /* Service worker: guarda el shell para que la app abra sin internet. */
-var CACHE = 'habitos-entreno-v88';
+var CACHE = 'habitos-entreno-v89';
 var ASSETS = ['./', 'index.html', 'app.js', 'vendor/anime.min.js', 'manifest.webmanifest', 'icon.jpg', 'fonts/barlow-condensed-600.woff2', 'fonts/barlow-condensed-700.woff2', 'fonts/manrope-latin.woff2'];
 
 self.addEventListener('install', function (event) {

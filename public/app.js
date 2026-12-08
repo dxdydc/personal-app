@@ -226,6 +226,89 @@
     });
   }
 
+  /* ---------- notificaciones de la agenda ---------- */
+  var NOTIF_CHANNEL = 'agenda';
+  var notifReady = false;
+
+  function notifPlugin() {
+    return NATIVE && window.Capacitor && window.Capacitor.Plugins
+      ? window.Capacitor.Plugins.LocalNotifications
+      : null;
+  }
+
+  function notifDate(dayKey, time) {
+    var p = String(time).split(':');
+    var d = String(dayKey).split('-');
+    return new Date(+d[0], +d[1] - 1, +d[2], +p[0] || 0, +p[1] || 0, 0, 0);
+  }
+
+  async function programarNotificaciones() {
+    var ln = notifPlugin();
+    if (!ln) return;
+    var now = Date.now();
+    var lista = [];
+    for (var i = 0; i < weekAgenda.length; i++) {
+      var day = weekAgenda[i];
+      for (var j = 0; j < day.items.length; j++) {
+        var item = day.items[j];
+        if (!item.start) continue;
+        var at = notifDate(day.date, item.start).getTime();
+        if (!at) continue;
+        if (at - 600000 > now) lista.push({ item: item, when: at - 600000, ahead: true });
+        if (at > now) lista.push({ item: item, when: at, ahead: false });
+      }
+    }
+    lista.sort(function (a, b) { return a.when - b.when; });
+    if (lista.length > 180) lista = lista.slice(0, 180);
+    try {
+      var pend = await ln.getPending();
+      if (pend && pend.notifications && pend.notifications.length) {
+        await ln.cancel({
+          notifications: pend.notifications.map(function (n) { return { id: n.id }; })
+        });
+      }
+    } catch (e) {}
+    if (!lista.length) return;
+    var notifications = lista.map(function (n, idx) {
+      return {
+        id: idx + 1,
+        title: n.ahead ? 'En 10 min · ' + n.item.title : n.item.title,
+        body: n.ahead ? 'Empieza a las ' + n.item.start : 'Ahora · ' + n.item.start,
+        channelId: NOTIF_CHANNEL,
+        schedule: { at: new Date(n.when), allowWhileIdle: true }
+      };
+    });
+    await ln.schedule({ notifications: notifications });
+  }
+
+  async function setupNotifications() {
+    var ln = notifPlugin();
+    if (!ln || notifReady) return;
+    notifReady = true;
+    try {
+      var perm = await ln.checkPermissions();
+      if (perm.display !== 'granted') perm = await ln.requestPermissions();
+      if (perm.display !== 'granted') {
+        notifReady = false;
+        return;
+      }
+      try {
+        await ln.createChannel({
+          id: NOTIF_CHANNEL,
+          name: 'Recordatorios',
+          description: 'Avisos de tu agenda',
+          importance: 3,
+          visibility: 1,
+          vibration: true
+        });
+      } catch (e) {}
+      await programarNotificaciones();
+    } catch (e) {
+      notifReady = false;
+      console.warn('notif:', e);
+    }
+  }
+
   async function checkOta() {
     if (!NATIVE) return;
     try {
@@ -2350,6 +2433,7 @@
     }
     await migrateLegacy();
     await loadWeek();
+    if (NATIVE) setupNotifications();
     buildParticles();
     applyTheme();
     var panel = document.getElementById('take-panel');
