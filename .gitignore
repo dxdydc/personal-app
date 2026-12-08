@@ -13,4 +13,5 @@ docs/ota/bundle.zip
 ota/
 seed.local.js
 public/agenda-seed.json
+data/
 HABITOS.md

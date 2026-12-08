@@ -7,7 +7,7 @@ App personal de hábitos/entrenamiento ("A Full"). Express sirve `public/` como 
 - `npm run dev` — servidor en 3001 (`PORT` lo cambia). Recarga sola al cambiar `public/` (polling `/__dev/mtime`) y desregistra el service worker.
 - `npm start` — producción (`--prod`): sin inyección de dev, caché y SW activos.
 - `npm run seed` — carga `AGENDA` y `OVERRIDES` desde **`seed.local.js`** (ignorado por git) en `base.db`; sin ese archivo falla a propósito.
-- `npm run export:seed` — lee `base.db` y escribe `public/agenda-seed.json` (ignorado por git). Solo uso local.
+- `npm run export:seed` — lee `base.db` y escribe `data/agenda-seed.json` (ignorado por git, fuera de `public/` para que no entre al APK). Solo uso local.
 - `npm run build:store` — esbuild `src/store-native.js` → `public/store.js` (IIFE minificado). Necesario ante cualquier cambio en la capa nativa.
 - `npm run apk:debug` — `cd android && gradlew.bat assembleDebug` (Windows). Salida: `android/app/build/outputs/apk/debug/app-debug.apk`.
 - `npm run pack` — tar para Termux/PWA (no es el APK). `npm run ota:pack <version>` — arma `ota/bundle.zip` (excluye la agenda), calcula sha256 y reescribe `docs/latest.json`.
