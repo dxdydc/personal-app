@@ -23,8 +23,9 @@ function conn() {
       await db.execute('CREATE TABLE IF NOT EXISTS agenda_overrides (id TEXT PRIMARY KEY, date TEXT NOT NULL, start TEXT NOT NULL, end TEXT, title TEXT NOT NULL, note TEXT)');
       await db.execute('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)');
       await db.execute('CREATE TABLE IF NOT EXISTS workout_logs (date TEXT PRIMARY KEY, state TEXT NOT NULL)');
-      await db.execute('CREATE TABLE IF NOT EXISTS temas (id TEXT PRIMARY KEY, titulo TEXT NOT NULL, materia TEXT NOT NULL, prioridad INTEGER NOT NULL DEFAULT 2, link TEXT, nivel INTEGER NOT NULL DEFAULT 0, proximo TEXT, ultima TEXT, creado TEXT NOT NULL)');
+      await db.execute('CREATE TABLE IF NOT EXISTS temas (id TEXT PRIMARY KEY, titulo TEXT NOT NULL, materia TEXT NOT NULL, prioridad INTEGER NOT NULL DEFAULT 2, link TEXT, nivel INTEGER NOT NULL DEFAULT 0, proximo TEXT, ultima TEXT, creado TEXT NOT NULL, orden INTEGER NOT NULL DEFAULT 0)');
       await db.execute('CREATE TABLE IF NOT EXISTS estudio_logs (id TEXT PRIMARY KEY, tema_id TEXT NOT NULL, titulo TEXT, materia TEXT, fecha TEXT NOT NULL, minutos INTEGER NOT NULL, resultado TEXT NOT NULL, nota TEXT)');
+      try { await db.execute('ALTER TABLE temas ADD COLUMN orden INTEGER NOT NULL DEFAULT 0'); } catch (e) {}
       return db;
     })();
   }
@@ -118,7 +119,7 @@ function sumarDias(fecha, dias) {
 
 async function getTemas() {
   const db = await conn();
-  const res = await db.query('SELECT id, titulo, materia, prioridad, link, nivel, proximo, ultima, creado FROM temas ORDER BY materia ASC, titulo ASC');
+  const res = await db.query('SELECT id, titulo, materia, prioridad, link, nivel, proximo, ultima, creado, orden FROM temas ORDER BY orden ASC, materia ASC, titulo ASC');
   return (res.values || []).map((r) => ({
     id: r.id,
     titulo: r.titulo,
@@ -128,16 +129,43 @@ async function getTemas() {
     nivel: Number(r.nivel) || 0,
     proximo: r.proximo || null,
     ultima: r.ultima || null,
-    creado: r.creado
+    creado: r.creado,
+    orden: Number(r.orden) || 0
   }));
+}
+
+/* Inserta varios temas en una sola transacción (para el banco base). */
+async function addTemas(list) {
+  if (!list || !list.length) return 0;
+  const db = await conn();
+  const base = Date.now().toString(36);
+  const stmts = list.map((t, i) => ({
+    statement: 'INSERT INTO temas(id, titulo, materia, prioridad, link, nivel, proximo, ultima, creado, orden) VALUES(?,?,?,?,?,0,NULL,NULL,?,?)',
+    values: [
+      base + i + Math.random().toString(36).slice(2, 6),
+      String(t.titulo || '').trim(),
+      String(t.materia || 'General').trim(),
+      Number(t.prioridad) || 2,
+      t.link ? String(t.link) : null,
+      hoyLocal(),
+      Number(t.orden) || (i + 1)
+    ]
+  }));
+  await db.executeSet(stmts, true);
+  return stmts.length;
 }
 
 async function addTema(t) {
   const db = await conn();
   const id = uid();
+  let orden = Number(t.orden);
+  if (!orden) {
+    const r = await db.query('SELECT COALESCE(MAX(orden), 0) AS m FROM temas');
+    orden = (r.values && r.values.length ? Number(r.values[0].m) : 0) + 1;
+  }
   await db.run(
-    'INSERT INTO temas(id, titulo, materia, prioridad, link, nivel, proximo, ultima, creado) VALUES(?,?,?,?,?,0,NULL,NULL,?)',
-    [id, String(t.titulo || '').trim(), String(t.materia || 'General').trim(), Number(t.prioridad) || 2, t.link ? String(t.link) : null, hoyLocal()]
+    'INSERT INTO temas(id, titulo, materia, prioridad, link, nivel, proximo, ultima, creado, orden) VALUES(?,?,?,?,?,0,NULL,NULL,?,?)',
+    [id, String(t.titulo || '').trim(), String(t.materia || 'General').trim(), Number(t.prioridad) || 2, t.link ? String(t.link) : null, hoyLocal(), orden]
   );
   return id;
 }
@@ -207,6 +235,7 @@ window.AFullStore = {
   setWorkoutLog,
   getTemas,
   addTema,
+  addTemas,
   deleteTema,
   getEstudioLogs,
   registrarEstudio

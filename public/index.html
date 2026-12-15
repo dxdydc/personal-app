@@ -2044,8 +2044,10 @@
   </div>
 
   <div class="study-screen" id="study-bank" hidden>
+    <input class="study-input" id="tema-buscar" placeholder="Buscar tema..." autocomplete="off">
+    <select class="study-input" id="tema-nivel"><option value="">Todos los niveles</option></select>
     <input class="study-input" id="tema-title" placeholder="Tema (ej. JOINs en Oracle)" autocomplete="off">
-    <input class="study-input" id="tema-materia" placeholder="Materia (Backend, Oracle, Base de datos, Frontend)" autocomplete="off">
+    <input class="study-input" id="tema-materia" placeholder="Nivel o materia (ej. Nivel 1 · Desde cero)" autocomplete="off">
     <input class="study-input" id="tema-link" placeholder="Link opcional (Drive, PDF)" autocomplete="off">
     <button class="study-btn" id="tema-add" type="button">Agregar tema</button>
     <div class="study-list" id="study-bank-list"></div>
@@ -2058,6 +2060,7 @@
 </div>
 
 <script src="store.js"></script>
+<script src="temas.js"></script>
 <script src="vendor/anime.min.js"></script>
 <script src="app.js"></script>
 </body>

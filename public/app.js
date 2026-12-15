@@ -310,35 +310,7 @@
   }
 
   /* ---------- estudiar ---------- */
-  var STUDY_DEFAULT = [
-    ['Backend', 'HTTP y REST'],
-    ['Backend', 'APIs con Node y Express'],
-    ['Backend', 'Autenticación con JWT'],
-    ['Backend', 'Middlewares'],
-    ['Backend', 'MVC y capas'],
-    ['Backend', 'Testing de APIs'],
-    ['Backend', 'Git y ramas'],
-    ['Oracle', 'SELECT y funciones'],
-    ['Oracle', 'JOINs'],
-    ['Oracle', 'Subconsultas'],
-    ['Oracle', 'PL/SQL básico'],
-    ['Oracle', 'Procedimientos y funciones'],
-    ['Oracle', 'Triggers'],
-    ['Oracle', 'Índices y optimización'],
-    ['Oracle', 'Transacciones y COMMIT'],
-    ['Base de datos', 'Modelo relacional'],
-    ['Base de datos', 'Modelo entidad-relación'],
-    ['Base de datos', 'Normalización (1FN-3FN)'],
-    ['Base de datos', 'Llaves y restricciones'],
-    ['Base de datos', 'ACID y transacciones'],
-    ['Base de datos', 'Vistas'],
-    ['Frontend', 'HTML semántico'],
-    ['Frontend', 'CSS: flex y grid'],
-    ['Frontend', 'JavaScript y DOM'],
-    ['Frontend', 'fetch y async/await'],
-    ['Frontend', 'Diseño responsive'],
-    ['Frontend', 'Accesibilidad']
-  ];
+  var STUDY_DEFAULT = window.AFULL_TEMAS || [];
   var studyTemas = [];
   var studyLogs = [];
   var studyPickIndex = 0;
@@ -353,15 +325,14 @@
   }
 
   function studyOrden(a, b) {
-    var na = a.proximo ? 1 : 0;
-    var nb = b.proximo ? 1 : 0;
+    var na = a.proximo ? 0 : 1;
+    var nb = b.proximo ? 0 : 1;
     if (na !== nb) return na - nb;
-    var pa = a.prioridad || 2;
-    var pb = b.prioridad || 2;
-    if (pa !== pb) return pa - pb;
-    var fa = a.proximo || '0000-00-00';
-    var fb = b.proximo || '0000-00-00';
-    return fa < fb ? -1 : fa > fb ? 1 : 0;
+    if (na === 0 && a.proximo !== b.proximo) return a.proximo < b.proximo ? -1 : 1;
+    var oa = a.orden || 9999;
+    var ob = b.orden || 9999;
+    if (oa !== ob) return oa - ob;
+    return a.titulo < b.titulo ? -1 : 1;
   }
 
   function studyCandidates() {
@@ -375,7 +346,7 @@
   }
 
   function studyReason(t) {
-    if (!t.ultima) return 'Nuevo · nunca lo repasaste';
+    if (!t.ultima) return 'Nuevo · siguiente en tu ruta';
     if (t.proximo && t.proximo < today()) return 'Te toca repasar · vencido';
     if (t.proximo === today()) return 'Te toca repasar hoy';
     return 'Nivel ' + ((t.nivel || 0) + 1);
@@ -385,16 +356,17 @@
     if (!localStore || !localStore.getTemas) return;
     try {
       studyTemas = await localStore.getTemas();
-      if (!studyTemas.length) {
-        var seeded = false;
-        try { seeded = localStorage.getItem('afull-temas-seed') === '1'; } catch (e) {}
-        if (!seeded) {
-          for (var i = 0; i < STUDY_DEFAULT.length; i++) {
-            await localStore.addTema({ titulo: STUDY_DEFAULT[i][1], materia: STUDY_DEFAULT[i][0], prioridad: 2 });
-          }
-          try { localStorage.setItem('afull-temas-seed', '1'); } catch (e) {}
-          studyTemas = await localStore.getTemas();
-        }
+      var seedVer = '';
+      try { seedVer = localStorage.getItem('afull-temas-seed') || ''; } catch (e) {}
+      if (seedVer !== '3' && STUDY_DEFAULT.length) {
+        for (var d = 0; d < studyTemas.length; d++) await localStore.deleteTema(studyTemas[d].id);
+        var lote = STUDY_DEFAULT.map(function (x, i) {
+          return { titulo: x[1], materia: x[0], prioridad: 2, orden: i + 1 };
+        });
+        if (localStore.addTemas) await localStore.addTemas(lote);
+        else for (var k = 0; k < lote.length; k++) await localStore.addTema(lote[k]);
+        try { localStorage.setItem('afull-temas-seed', '3'); } catch (e) {}
+        studyTemas = await localStore.getTemas();
       }
       studyLogs = await localStore.getEstudioLogs();
     } catch (e) {
@@ -414,7 +386,7 @@
     var due = studyDue();
     if (!studyTemas.length) sub.textContent = 'Agrega tus primeros temas';
     else if (!due.length) sub.textContent = 'Todo al día · ' + studyTemas.length + ' temas';
-    else sub.textContent = due.length + ' tema' + (due.length === 1 ? '' : 's') + ' para repasar';
+    else sub.textContent = due.length + ' pendiente' + (due.length === 1 ? '' : 's') + ' · ' + studyTemas.length + ' en total';
   }
 
   function studyScreen(name) {
@@ -592,19 +564,43 @@
     }
   }
 
+  var studyQuery = '';
+  var studyNivel = '';
+
+  function studyBankFillLevels() {
+    var sel = document.getElementById('tema-nivel');
+    if (!sel) return;
+    var seen = {};
+    var html = '<option value="">Todos los niveles</option>';
+    studyTemas.forEach(function (t) {
+      if (seen[t.materia]) return;
+      seen[t.materia] = 1;
+      html += '<option value="' + String(t.materia).replace(/"/g, '&quot;') + '">' + t.materia + '</option>';
+    });
+    sel.innerHTML = html;
+    sel.value = studyNivel;
+  }
+
   function studyRenderBank() {
     var list = document.getElementById('study-bank-list');
     if (!list) return;
+    studyBankFillLevels();
     list.innerHTML = '';
-    if (!studyTemas.length) {
+    var q = String(studyQuery || '').toLowerCase();
+    var filtrados = studyTemas.filter(function (t) {
+      if (studyNivel && t.materia !== studyNivel) return false;
+      if (q && String(t.titulo).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    if (!filtrados.length) {
       var empty = document.createElement('div');
       empty.className = 'study-note';
-      empty.textContent = 'Aún no hay temas. Agrega el primero arriba.';
+      empty.textContent = studyTemas.length ? 'Sin resultados.' : 'Aún no hay temas. Agrega el primero arriba.';
       list.appendChild(empty);
       return;
     }
     var lastMat = '';
-    studyTemas.forEach(function (t) {
+    filtrados.forEach(function (t) {
       if (t.materia !== lastMat) {
         var g = document.createElement('div');
         g.className = 'study-group';
@@ -643,7 +639,7 @@
 
   async function studyAddTema() {
     var titulo = String(document.getElementById('tema-title').value || '').trim();
-    var materia = String(document.getElementById('tema-materia').value || '').trim() || 'General';
+    var materia = String(document.getElementById('tema-materia').value || '').trim() || 'Mis temas';
     var link = String(document.getElementById('tema-link').value || '').trim();
     if (!titulo) {
       toast('Escribe el tema');
@@ -765,6 +761,16 @@
         }
       });
     }
+    var buscar = document.getElementById('tema-buscar');
+    if (buscar) buscar.addEventListener('input', function () {
+      studyQuery = buscar.value || '';
+      studyRenderBank();
+    });
+    var nivelSel = document.getElementById('tema-nivel');
+    if (nivelSel) nivelSel.addEventListener('change', function () {
+      studyNivel = nivelSel.value || '';
+      studyRenderBank();
+    });
     var addBtn = document.getElementById('tema-add');
     if (addBtn) addBtn.addEventListener('click', studyAddTema);
   }
