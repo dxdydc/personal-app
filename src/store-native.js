@@ -23,6 +23,8 @@ function conn() {
       await db.execute('CREATE TABLE IF NOT EXISTS agenda_overrides (id TEXT PRIMARY KEY, date TEXT NOT NULL, start TEXT NOT NULL, end TEXT, title TEXT NOT NULL, note TEXT)');
       await db.execute('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)');
       await db.execute('CREATE TABLE IF NOT EXISTS workout_logs (date TEXT PRIMARY KEY, state TEXT NOT NULL)');
+      await db.execute('CREATE TABLE IF NOT EXISTS temas (id TEXT PRIMARY KEY, titulo TEXT NOT NULL, materia TEXT NOT NULL, prioridad INTEGER NOT NULL DEFAULT 2, link TEXT, nivel INTEGER NOT NULL DEFAULT 0, proximo TEXT, ultima TEXT, creado TEXT NOT NULL)');
+      await db.execute('CREATE TABLE IF NOT EXISTS estudio_logs (id TEXT PRIMARY KEY, tema_id TEXT NOT NULL, titulo TEXT, materia TEXT, fecha TEXT NOT NULL, minutos INTEGER NOT NULL, resultado TEXT NOT NULL, nota TEXT)');
       return db;
     })();
   }
@@ -100,4 +102,112 @@ async function setWorkoutLog(date, state) {
   );
 }
 
-window.AFullStore = { isNative: native, getAgenda, setAgenda, getWorkoutLogs, setWorkoutLog };
+function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+function hoyLocal() {
+  const d = new Date();
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+
+function sumarDias(fecha, dias) {
+  const p = fecha.split('-');
+  const d = new Date(+p[0], +p[1] - 1, +p[2]);
+  d.setDate(d.getDate() + dias);
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+
+async function getTemas() {
+  const db = await conn();
+  const res = await db.query('SELECT id, titulo, materia, prioridad, link, nivel, proximo, ultima, creado FROM temas ORDER BY materia ASC, titulo ASC');
+  return (res.values || []).map((r) => ({
+    id: r.id,
+    titulo: r.titulo,
+    materia: r.materia,
+    prioridad: Number(r.prioridad) || 2,
+    link: r.link || '',
+    nivel: Number(r.nivel) || 0,
+    proximo: r.proximo || null,
+    ultima: r.ultima || null,
+    creado: r.creado
+  }));
+}
+
+async function addTema(t) {
+  const db = await conn();
+  const id = uid();
+  await db.run(
+    'INSERT INTO temas(id, titulo, materia, prioridad, link, nivel, proximo, ultima, creado) VALUES(?,?,?,?,?,0,NULL,NULL,?)',
+    [id, String(t.titulo || '').trim(), String(t.materia || 'General').trim(), Number(t.prioridad) || 2, t.link ? String(t.link) : null, hoyLocal()]
+  );
+  return id;
+}
+
+async function deleteTema(id) {
+  const db = await conn();
+  await db.run('DELETE FROM temas WHERE id = ?', [id]);
+}
+
+async function getEstudioLogs() {
+  const db = await conn();
+  const res = await db.query('SELECT id, tema_id, titulo, materia, fecha, minutos, resultado, nota FROM estudio_logs ORDER BY fecha DESC, rowid DESC LIMIT 200');
+  return (res.values || []).map((r) => ({
+    id: r.id,
+    temaId: r.tema_id,
+    titulo: r.titulo || '',
+    materia: r.materia || '',
+    fecha: r.fecha,
+    minutos: Number(r.minutos) || 0,
+    resultado: r.resultado,
+    nota: r.nota || ''
+  }));
+}
+
+/* Registra una sesión y calcula el próximo repaso (1, 3, 7, 14, 30 días). */
+async function registrarEstudio(log) {
+  const db = await conn();
+  const temas = await getTemas();
+  const tema = temas.find((t) => t.id === log.temaId);
+  const iv = [1, 3, 7, 14, 30];
+  const fecha = log.fecha || hoyLocal();
+  let nivel = tema ? tema.nivel : 0;
+  let next;
+  if (log.resultado === 'bien') {
+    nivel = tema && tema.proximo ? Math.min(nivel + 1, 4) : 0;
+    next = sumarDias(fecha, iv[nivel]);
+  } else if (log.resultado === 'regular') {
+    next = sumarDias(fecha, 1);
+  } else {
+    nivel = 0;
+    next = sumarDias(fecha, 1);
+  }
+  await db.run(
+    'INSERT INTO estudio_logs(id, tema_id, titulo, materia, fecha, minutos, resultado, nota) VALUES(?,?,?,?,?,?,?,?)',
+    [
+      uid(),
+      log.temaId,
+      log.titulo || (tema ? tema.titulo : ''),
+      log.materia || (tema ? tema.materia : ''),
+      fecha,
+      Math.max(0, Number(log.minutos) || 0),
+      log.resultado,
+      log.nota ? String(log.nota) : null
+    ]
+  );
+  if (tema) {
+    await db.run('UPDATE temas SET nivel = ?, proximo = ?, ultima = ? WHERE id = ?', [nivel, next, fecha, tema.id]);
+  }
+  return { nivel, proximo: next };
+}
+
+window.AFullStore = {
+  isNative: native,
+  getAgenda,
+  setAgenda,
+  getWorkoutLogs,
+  setWorkoutLog,
+  getTemas,
+  addTema,
+  deleteTema,
+  getEstudioLogs,
+  registrarEstudio
+};

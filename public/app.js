@@ -309,6 +309,466 @@
     }
   }
 
+  /* ---------- estudiar ---------- */
+  var STUDY_DEFAULT = [
+    ['Backend', 'HTTP y REST'],
+    ['Backend', 'APIs con Node y Express'],
+    ['Backend', 'Autenticación con JWT'],
+    ['Backend', 'Middlewares'],
+    ['Backend', 'MVC y capas'],
+    ['Backend', 'Testing de APIs'],
+    ['Backend', 'Git y ramas'],
+    ['Oracle', 'SELECT y funciones'],
+    ['Oracle', 'JOINs'],
+    ['Oracle', 'Subconsultas'],
+    ['Oracle', 'PL/SQL básico'],
+    ['Oracle', 'Procedimientos y funciones'],
+    ['Oracle', 'Triggers'],
+    ['Oracle', 'Índices y optimización'],
+    ['Oracle', 'Transacciones y COMMIT'],
+    ['Base de datos', 'Modelo relacional'],
+    ['Base de datos', 'Modelo entidad-relación'],
+    ['Base de datos', 'Normalización (1FN-3FN)'],
+    ['Base de datos', 'Llaves y restricciones'],
+    ['Base de datos', 'ACID y transacciones'],
+    ['Base de datos', 'Vistas'],
+    ['Frontend', 'HTML semántico'],
+    ['Frontend', 'CSS: flex y grid'],
+    ['Frontend', 'JavaScript y DOM'],
+    ['Frontend', 'fetch y async/await'],
+    ['Frontend', 'Diseño responsive'],
+    ['Frontend', 'Accesibilidad']
+  ];
+  var studyTemas = [];
+  var studyLogs = [];
+  var studyPickIndex = 0;
+  var studyTemaActual = null;
+  var studyCurrent = 'pick';
+  var studyRes = '';
+  var studyRun = { total: 1200, left: 1200, endAt: 0, timer: null, paused: false };
+
+  function studyDue() {
+    var hoy = today();
+    return studyTemas.filter(function (t) { return !t.proximo || t.proximo <= hoy; });
+  }
+
+  function studyOrden(a, b) {
+    var na = a.proximo ? 1 : 0;
+    var nb = b.proximo ? 1 : 0;
+    if (na !== nb) return na - nb;
+    var pa = a.prioridad || 2;
+    var pb = b.prioridad || 2;
+    if (pa !== pb) return pa - pb;
+    var fa = a.proximo || '0000-00-00';
+    var fb = b.proximo || '0000-00-00';
+    return fa < fb ? -1 : fa > fb ? 1 : 0;
+  }
+
+  function studyCandidates() {
+    return studyDue().sort(studyOrden);
+  }
+
+  function studyFmtDate(iso) {
+    if (!iso) return '';
+    var p = String(iso).split('-');
+    return (+p[2]) + ' ' + String(MESES[+p[1] - 1] || '').slice(0, 3);
+  }
+
+  function studyReason(t) {
+    if (!t.ultima) return 'Nuevo · nunca lo repasaste';
+    if (t.proximo && t.proximo < today()) return 'Te toca repasar · vencido';
+    if (t.proximo === today()) return 'Te toca repasar hoy';
+    return 'Nivel ' + ((t.nivel || 0) + 1);
+  }
+
+  async function studyLoad() {
+    if (!localStore || !localStore.getTemas) return;
+    try {
+      studyTemas = await localStore.getTemas();
+      if (!studyTemas.length) {
+        var seeded = false;
+        try { seeded = localStorage.getItem('afull-temas-seed') === '1'; } catch (e) {}
+        if (!seeded) {
+          for (var i = 0; i < STUDY_DEFAULT.length; i++) {
+            await localStore.addTema({ titulo: STUDY_DEFAULT[i][1], materia: STUDY_DEFAULT[i][0], prioridad: 2 });
+          }
+          try { localStorage.setItem('afull-temas-seed', '1'); } catch (e) {}
+          studyTemas = await localStore.getTemas();
+        }
+      }
+      studyLogs = await localStore.getEstudioLogs();
+    } catch (e) {
+      console.warn('estudio:', e);
+    }
+  }
+
+  function renderStudyCard() {
+    var card = document.getElementById('study-card');
+    var sub = document.getElementById('study-sub');
+    if (!card || !sub) return;
+    if (!NATIVE || !localStore || !localStore.getTemas) {
+      card.hidden = true;
+      return;
+    }
+    card.hidden = false;
+    var due = studyDue();
+    if (!studyTemas.length) sub.textContent = 'Agrega tus primeros temas';
+    else if (!due.length) sub.textContent = 'Todo al día · ' + studyTemas.length + ' temas';
+    else sub.textContent = due.length + ' tema' + (due.length === 1 ? '' : 's') + ' para repasar';
+  }
+
+  function studyScreen(name) {
+    studyCurrent = name;
+    ['pick', 'run', 'result', 'bank', 'hist'].forEach(function (n) {
+      var el = document.getElementById('study-' + n);
+      if (el) el.hidden = n !== name;
+    });
+    var t = document.getElementById('study-title');
+    if (t) t.textContent = name === 'bank' ? 'Temas' : name === 'hist' ? 'Historial' : 'Estudiar';
+    if (name === 'bank') studyRenderBank();
+    if (name === 'hist') studyRenderHist();
+  }
+
+  function studyRenderPick() {
+    var topic = document.getElementById('study-topic');
+    var meta = document.getElementById('study-meta');
+    var note = document.getElementById('study-pick-note');
+    var startBtn = document.getElementById('study-start');
+    var otherBtn = document.getElementById('study-other');
+    topic.textContent = '—';
+    meta.textContent = '';
+    note.textContent = '';
+    if (!studyTemas.length) {
+      topic.textContent = 'Sin temas';
+      meta.textContent = 'Agrega temas en el banco para empezar.';
+      startBtn.hidden = true;
+      otherBtn.hidden = false;
+      otherBtn.textContent = 'Agregar temas';
+      return;
+    }
+    var cands = studyCandidates();
+    if (!cands.length) {
+      topic.textContent = 'Todo al día';
+      meta.textContent = 'No tienes temas pendientes de repaso.';
+      startBtn.hidden = true;
+      otherBtn.hidden = false;
+      otherBtn.textContent = 'Ver temas';
+      return;
+    }
+    var t = cands[studyPickIndex % cands.length];
+    studyTemaActual = t;
+    topic.textContent = t.titulo;
+    meta.textContent = t.materia + ' · ' + studyReason(t);
+    startBtn.hidden = false;
+    otherBtn.hidden = false;
+    startBtn.textContent = 'Estudiar 20 min';
+    otherBtn.textContent = 'Otro tema';
+  }
+
+  async function openStudy() {
+    await studyLoad();
+    renderStudyCard();
+    document.getElementById('study').hidden = false;
+    studyPickIndex = 0;
+    studyTemaActual = null;
+    studyScreen('pick');
+    studyRenderPick();
+  }
+
+  function studyClose() {
+    if (studyRun.timer) clearInterval(studyRun.timer);
+    studyRun.timer = null;
+    studyRun.paused = false;
+    studyNotifCancel();
+    document.getElementById('study').hidden = true;
+  }
+
+  function studyShowTime(sec) {
+    var m = Math.floor(sec / 60);
+    var s = sec % 60;
+    var el = document.getElementById('study-timer');
+    if (el) el.textContent = m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  function studyStart() {
+    if (!studyTemaActual) return;
+    studyRes = '';
+    studyRun.total = 1200;
+    studyRun.left = 1200;
+    studyRun.paused = false;
+    studyRun.endAt = Date.now() + studyRun.total * 1000;
+    document.getElementById('study-run-topic').textContent = studyTemaActual.titulo;
+    document.getElementById('study-pause').textContent = 'Pausar';
+    studyScreen('run');
+    studyShowTime(studyRun.left);
+    if (studyRun.timer) clearInterval(studyRun.timer);
+    studyRun.timer = setInterval(function () {
+      if (studyRun.paused) return;
+      var left = Math.max(0, Math.round((studyRun.endAt - Date.now()) / 1000));
+      studyRun.left = left;
+      studyShowTime(left);
+      if (left <= 0) studyEnd();
+    }, 300);
+    studyNotifEnd();
+  }
+
+  function studyTogglePause() {
+    var btn = document.getElementById('study-pause');
+    if (studyRun.paused) {
+      studyRun.paused = false;
+      studyRun.endAt = Date.now() + studyRun.left * 1000;
+      if (btn) btn.textContent = 'Pausar';
+    } else {
+      studyRun.paused = true;
+      studyRun.left = Math.max(0, Math.round((studyRun.endAt - Date.now()) / 1000));
+      if (btn) btn.textContent = 'Seguir';
+    }
+  }
+
+  function studyMinutes() {
+    var elapsed = studyRun.total - studyRun.left;
+    return Math.max(1, Math.round(elapsed / 60));
+  }
+
+  function studyEnd() {
+    if (studyRun.timer) clearInterval(studyRun.timer);
+    studyRun.timer = null;
+    studyRun.paused = false;
+    studyNotifCancel();
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    studyRes = '';
+    document.getElementById('study-result-topic').textContent = studyTemaActual ? studyTemaActual.titulo : '';
+    document.getElementById('study-result-note').value = '';
+    document.getElementById('study-save').disabled = true;
+    var chips = document.querySelectorAll('.study-chip');
+    for (var i = 0; i < chips.length; i++) chips[i].classList.remove('on');
+    studyScreen('result');
+  }
+
+  function studyNotifEnd() {
+    var ln = notifPlugin();
+    if (!ln) return;
+    try {
+      ln.schedule({
+        notifications: [{
+          id: 999999,
+          title: 'Terminaste los 20 min',
+          body: 'Registra cómo te fue en la app',
+          channelId: NOTIF_CHANNEL,
+          schedule: { at: new Date(Date.now() + studyRun.total * 1000), allowWhileIdle: true }
+        }]
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
+  function studyNotifCancel() {
+    var ln = notifPlugin();
+    if (!ln) return;
+    try { ln.cancel({ notifications: [{ id: 999999 }] }).catch(function () {}); } catch (e) {}
+  }
+
+  async function studySave() {
+    if (!studyRes || !studyTemaActual) return;
+    var nota = String(document.getElementById('study-result-note').value || '').trim();
+    try {
+      await localStore.registrarEstudio({
+        temaId: studyTemaActual.id,
+        titulo: studyTemaActual.titulo,
+        materia: studyTemaActual.materia,
+        fecha: today(),
+        minutos: studyMinutes(),
+        resultado: studyRes,
+        nota: nota
+      });
+      await studyLoad();
+      renderStudyCard();
+      toast('Registrado: ' + studyTemaActual.titulo);
+      studyPickIndex = 0;
+      studyTemaActual = null;
+      studyScreen('pick');
+      studyRenderPick();
+    } catch (e) {
+      toast('No se pudo guardar');
+    }
+  }
+
+  function studyRenderBank() {
+    var list = document.getElementById('study-bank-list');
+    if (!list) return;
+    list.innerHTML = '';
+    if (!studyTemas.length) {
+      var empty = document.createElement('div');
+      empty.className = 'study-note';
+      empty.textContent = 'Aún no hay temas. Agrega el primero arriba.';
+      list.appendChild(empty);
+      return;
+    }
+    var lastMat = '';
+    studyTemas.forEach(function (t) {
+      if (t.materia !== lastMat) {
+        var g = document.createElement('div');
+        g.className = 'study-group';
+        g.textContent = String(t.materia).toUpperCase();
+        list.appendChild(g);
+        lastMat = t.materia;
+      }
+      var row = document.createElement('div');
+      row.className = 'study-row';
+      var info = document.createElement('div');
+      info.className = 'study-row-info';
+      var title = document.createElement('div');
+      title.className = 'study-row-title';
+      title.textContent = t.titulo;
+      var sub = document.createElement('div');
+      sub.className = 'study-row-sub';
+      sub.textContent = t.proximo ? 'Próximo repaso: ' + studyFmtDate(t.proximo) : 'Sin repasar';
+      info.appendChild(title);
+      info.appendChild(sub);
+      row.appendChild(info);
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'study-row-del';
+      del.textContent = 'Quitar';
+      del.addEventListener('click', async function () {
+        if (!confirm('¿Quitar "' + t.titulo + '" del banco?')) return;
+        await localStore.deleteTema(t.id);
+        await studyLoad();
+        studyRenderBank();
+        renderStudyCard();
+      });
+      row.appendChild(del);
+      list.appendChild(row);
+    });
+  }
+
+  async function studyAddTema() {
+    var titulo = String(document.getElementById('tema-title').value || '').trim();
+    var materia = String(document.getElementById('tema-materia').value || '').trim() || 'General';
+    var link = String(document.getElementById('tema-link').value || '').trim();
+    if (!titulo) {
+      toast('Escribe el tema');
+      return;
+    }
+    await localStore.addTema({ titulo: titulo, materia: materia, prioridad: 2, link: link });
+    document.getElementById('tema-title').value = '';
+    document.getElementById('tema-link').value = '';
+    await studyLoad();
+    studyRenderBank();
+    renderStudyCard();
+  }
+
+  function studyWeekStart() {
+    var d = new Date();
+    var dow = (d.getDay() + 6) % 7;
+    d.setDate(d.getDate() - dow);
+    return dayKey(d);
+  }
+
+  function studyRenderHist() {
+    var box = document.getElementById('study-hist-list');
+    var sum = document.getElementById('study-hist-sum');
+    if (!box || !sum) return;
+    box.innerHTML = '';
+    var week = studyWeekStart();
+    var mins = 0;
+    var count = 0;
+    studyLogs.forEach(function (l) {
+      if (l.fecha >= week) {
+        mins += l.minutos || 0;
+        count++;
+      }
+    });
+    sum.innerHTML = 'Esta semana: <b>' + mins + ' min</b> · ' + count + ' sesión' + (count === 1 ? '' : 'es');
+    if (!studyLogs.length) {
+      var empty = document.createElement('div');
+      empty.className = 'study-note';
+      empty.textContent = 'Todavía no registraste sesiones.';
+      box.appendChild(empty);
+      return;
+    }
+    studyLogs.forEach(function (l) {
+      var row = document.createElement('div');
+      row.className = 'study-hist-row';
+      var left = document.createElement('div');
+      var b = document.createElement('div');
+      b.textContent = l.titulo;
+      var sm = document.createElement('small');
+      sm.textContent = (l.materia || '') + (l.nota ? ' · ' + l.nota : '');
+      left.appendChild(b);
+      left.appendChild(sm);
+      var right = document.createElement('div');
+      right.style.textAlign = 'right';
+      var res = l.resultado === 'bien' ? 'Lo entendí' : l.resultado === 'regular' ? 'Más o menos' : 'Repetir';
+      right.innerHTML = '<div>' + studyFmtDate(l.fecha) + ' · ' + (l.minutos || 0) + ' min</div><small>' + res + '</small>';
+      row.appendChild(left);
+      row.appendChild(right);
+      box.appendChild(row);
+    });
+  }
+
+  function bindStudy() {
+    var card = document.getElementById('study-card');
+    if (card) card.addEventListener('click', openStudy);
+    var close = document.getElementById('study-close');
+    if (close) close.addEventListener('click', studyClose);
+    var startBtn = document.getElementById('study-start');
+    if (startBtn) startBtn.addEventListener('click', studyStart);
+    var otherBtn = document.getElementById('study-other');
+    if (otherBtn) {
+      otherBtn.addEventListener('click', function () {
+        var cands = studyCandidates();
+        if (!cands.length) {
+          studyScreen('bank');
+          return;
+        }
+        studyPickIndex++;
+        studyRenderPick();
+      });
+    }
+    var pauseBtn = document.getElementById('study-pause');
+    if (pauseBtn) pauseBtn.addEventListener('click', studyTogglePause);
+    var finishBtn = document.getElementById('study-finish');
+    if (finishBtn) finishBtn.addEventListener('click', studyEnd);
+    var saveBtn = document.getElementById('study-save');
+    if (saveBtn) saveBtn.addEventListener('click', studySave);
+    var chips = document.querySelectorAll('.study-chip');
+    for (var i = 0; i < chips.length; i++) {
+      (function (chip) {
+        chip.addEventListener('click', function () {
+          studyRes = chip.getAttribute('data-res');
+          for (var j = 0; j < chips.length; j++) chips[j].classList.remove('on');
+          chip.classList.add('on');
+          var btn = document.getElementById('study-save');
+          if (btn) btn.disabled = false;
+        });
+      })(chips[i]);
+    }
+    var bankBtn = document.getElementById('study-bank-btn');
+    if (bankBtn) {
+      bankBtn.addEventListener('click', function () {
+        if (studyCurrent === 'bank') {
+          studyScreen('pick');
+          studyRenderPick();
+        } else {
+          studyScreen('bank');
+        }
+      });
+    }
+    var histBtn = document.getElementById('study-hist-btn');
+    if (histBtn) {
+      histBtn.addEventListener('click', function () {
+        if (studyCurrent === 'hist') {
+          studyScreen('pick');
+          studyRenderPick();
+        } else {
+          studyScreen('hist');
+        }
+      });
+    }
+    var addBtn = document.getElementById('tema-add');
+    if (addBtn) addBtn.addEventListener('click', studyAddTema);
+  }
+
   async function checkOta() {
     if (!NATIVE) return;
     try {
@@ -2433,6 +2893,8 @@
     }
     await migrateLegacy();
     await loadWeek();
+    await studyLoad();
+    renderStudyCard();
     if (NATIVE) setupNotifications();
     buildParticles();
     applyTheme();
@@ -2546,6 +3008,7 @@
       var panel = document.getElementById('take-panel');
       if (panel) panel.classList.toggle('paused', document.hidden);
     });
+    bindStudy();
     renderTake();
     setInterval(renderTake, 60000);
 

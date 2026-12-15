@@ -1556,6 +1556,60 @@
   .lock-btn:disabled { opacity: .5; }
   .lock-error { margin: 14px 0 0; font-size: 12.5px; color: #ffb0b0; }
   .lock-error[hidden] { display: none; }
+
+  /* ---------- estudiar ---------- */
+  .study-card {
+    display: flex; align-items: center; gap: 12px; width: 100%;
+    padding: 14px 16px; margin-bottom: 14px; border-radius: 18px;
+    background: linear-gradient(135deg, rgba(90, 70, 160, .35), rgba(40, 30, 70, .55));
+    border: 1px solid rgba(180, 140, 255, .28);
+    color: #f4ecff; text-align: left; font-family: inherit;
+  }
+  .study-card[hidden] { display: none; }
+  .study-icon { font-size: 24px; }
+  .study-info { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+  .study-text { font-size: 14px; font-weight: 700; }
+  .study-sub { font-size: 11.5px; opacity: .65; }
+  .study-arrow { font-size: 20px; opacity: .5; }
+  .study {
+    position: fixed; inset: 0; z-index: 70; overflow-y: auto;
+    background: radial-gradient(120% 80% at 50% 0%, #2a1740 0%, #120b1c 60%, #0b0712 100%);
+    color: #f4ecff; padding: calc(14px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column;
+  }
+  .study[hidden] { display: none; }
+  .study-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 18px; }
+  .study-x, .study-link { background: none; border: 0; color: #f4ecff; font-size: 14px; padding: 8px 6px; font-family: inherit; }
+  .study-x { font-size: 20px; width: 36px; }
+  .study-link { color: #b47cff; font-weight: 700; }
+  .study-title { font-size: 13px; font-weight: 800; letter-spacing: 2px; opacity: .7; flex: 1; text-align: center; }
+  .study-screen[hidden] { display: none; }
+  .study-kicker { font-size: 10px; letter-spacing: 3px; font-weight: 800; color: #b47cff; margin: 8px 0 10px; text-align: center; }
+  .study-topic { font-size: 24px; font-weight: 800; text-align: center; line-height: 1.2; margin-bottom: 8px; }
+  .study-meta { text-align: center; font-size: 12.5px; opacity: .65; margin-bottom: 26px; }
+  .study-actions { display: flex; flex-direction: column; gap: 10px; max-width: 340px; width: 100%; margin: 18px auto 0; }
+  .study-btn { width: 100%; padding: 15px; border: 0; border-radius: 14px; background: #b47cff; color: #160b24; font-weight: 800; font-size: 15px; font-family: inherit; }
+  .study-btn[hidden] { display: none; }
+  .study-btn:disabled { opacity: .45; }
+  .study-ghost { width: 100%; padding: 13px; border: 1px solid rgba(190, 140, 255, .3); border-radius: 14px; background: transparent; color: #f4ecff; font-weight: 600; font-size: 14px; font-family: inherit; }
+  .study-ghost[hidden] { display: none; }
+  .study-note { text-align: center; font-size: 12px; opacity: .6; margin-top: 16px; }
+  .study-timer { text-align: center; font-size: 56px; font-weight: 800; letter-spacing: 2px; margin: 30px 0 10px; font-variant-numeric: tabular-nums; }
+  .study-chips { display: flex; gap: 8px; justify-content: center; margin: 22px 0 18px; flex-wrap: wrap; }
+  .study-chip { flex: 1; min-width: 96px; padding: 13px 8px; border-radius: 12px; border: 1px solid rgba(190, 140, 255, .3); background: transparent; color: #f4ecff; font-size: 13px; font-weight: 700; font-family: inherit; }
+  .study-chip.on { background: #b47cff; color: #160b24; border-color: #b47cff; }
+  .study-input { width: 100%; padding: 12px 14px; margin-bottom: 10px; border-radius: 12px; background: #171021; border: 1px solid rgba(190, 140, 255, .25); color: #f4ecff; font-size: 14px; outline: none; font-family: inherit; }
+  .study-list { margin-top: 8px; }
+  .study-group { font-size: 10px; letter-spacing: 2px; font-weight: 800; color: #b47cff; margin: 18px 0 6px; }
+  .study-row { display: flex; align-items: center; gap: 10px; padding: 11px 4px; border-bottom: 1px solid rgba(190, 140, 255, .12); }
+  .study-row-info { flex: 1; }
+  .study-row-title { font-size: 14px; font-weight: 600; }
+  .study-row-sub { font-size: 11.5px; opacity: .6; margin-top: 2px; }
+  .study-row-del { background: none; border: 0; color: #ff8b9a; font-size: 12px; font-family: inherit; }
+  .study-hist-row { display: flex; justify-content: space-between; gap: 10px; padding: 11px 4px; border-bottom: 1px solid rgba(190, 140, 255, .12); font-size: 13px; }
+  .study-hist-row small { display: block; opacity: .55; font-size: 11px; margin-top: 2px; }
+  .study-hist-sum { text-align: center; font-size: 13px; margin: 6px 0 16px; opacity: .8; }
+  .study-hist-sum b { color: #b47cff; font-size: 18px; }
 </style>
 </head>
 <body>
@@ -1738,6 +1792,15 @@
         <span class="train-time" id="train-time">--:--</span>
       </div>
     </div>
+
+    <button type="button" class="study-card" id="study-card" hidden>
+      <span class="study-icon" aria-hidden="true">📚</span>
+      <span class="study-info">
+        <span class="study-text">Estudiar</span>
+        <span class="study-sub" id="study-sub">Toca para repasar</span>
+      </span>
+      <span class="study-arrow" aria-hidden="true">›</span>
+    </button>
 
     <div class="next-card" id="next-card">
       <button class="next-toggle" id="next-toggle" type="button" aria-expanded="true">
@@ -1936,6 +1999,61 @@
     <input class="lock-input" id="lock-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="AFULL-XXXXXX-XXXX-XXXX-XXXX">
     <button class="lock-btn" id="lock-btn" type="button">Entrar</button>
     <p class="lock-error" id="lock-error" hidden></p>
+  </div>
+</div>
+
+<div class="study" id="study" hidden>
+  <div class="study-head">
+    <button class="study-x" id="study-close" type="button" aria-label="Volver">←</button>
+    <div class="study-title" id="study-title">Estudiar</div>
+    <button class="study-link" id="study-bank-btn" type="button">Temas</button>
+    <button class="study-link" id="study-hist-btn" type="button">Historial</button>
+  </div>
+
+  <div class="study-screen" id="study-pick">
+    <div class="study-kicker">SUGERIDO</div>
+    <div class="study-topic" id="study-topic">—</div>
+    <div class="study-meta" id="study-meta"></div>
+    <div class="study-actions">
+      <button class="study-btn" id="study-start" type="button">Estudiar 20 min</button>
+      <button class="study-ghost" id="study-other" type="button">Otro tema</button>
+    </div>
+    <div class="study-note" id="study-pick-note"></div>
+  </div>
+
+  <div class="study-screen" id="study-run" hidden>
+    <div class="study-kicker">ESTUDIANDO</div>
+    <div class="study-topic" id="study-run-topic">—</div>
+    <div class="study-timer" id="study-timer">20:00</div>
+    <div class="study-actions">
+      <button class="study-ghost" id="study-pause" type="button">Pausar</button>
+      <button class="study-btn" id="study-finish" type="button">Terminar</button>
+    </div>
+  </div>
+
+  <div class="study-screen" id="study-result" hidden>
+    <div class="study-kicker">¿CÓMO TE FUE?</div>
+    <div class="study-topic" id="study-result-topic">—</div>
+    <div class="study-chips">
+      <button class="study-chip" type="button" data-res="bien">Lo entendí</button>
+      <button class="study-chip" type="button" data-res="regular">Más o menos</button>
+      <button class="study-chip" type="button" data-res="repetir">Repetir</button>
+    </div>
+    <input class="study-input" id="study-result-note" placeholder="Nota rápida (opcional)" autocomplete="off">
+    <button class="study-btn" id="study-save" type="button" disabled>Guardar</button>
+  </div>
+
+  <div class="study-screen" id="study-bank" hidden>
+    <input class="study-input" id="tema-title" placeholder="Tema (ej. JOINs en Oracle)" autocomplete="off">
+    <input class="study-input" id="tema-materia" placeholder="Materia (Backend, Oracle, Base de datos, Frontend)" autocomplete="off">
+    <input class="study-input" id="tema-link" placeholder="Link opcional (Drive, PDF)" autocomplete="off">
+    <button class="study-btn" id="tema-add" type="button">Agregar tema</button>
+    <div class="study-list" id="study-bank-list"></div>
+  </div>
+
+  <div class="study-screen" id="study-hist" hidden>
+    <div class="study-hist-sum" id="study-hist-sum"></div>
+    <div id="study-hist-list"></div>
   </div>
 </div>
 
