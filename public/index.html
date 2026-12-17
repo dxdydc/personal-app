@@ -1610,6 +1610,18 @@
   .study-hist-row small { display: block; opacity: .55; font-size: 11px; margin-top: 2px; }
   .study-hist-sum { text-align: center; font-size: 13px; margin: 6px 0 16px; opacity: .8; }
   .study-hist-sum b { color: #b47cff; font-size: 18px; }
+
+  /* ---------- sin selección de texto ---------- */
+  html, body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  input, textarea, select {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
 </style>
 </head>
 <body>
