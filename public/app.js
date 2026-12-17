@@ -311,13 +311,33 @@
 
   /* ---------- estudiar ---------- */
   var STUDY_DEFAULT = window.AFULL_TEMAS || [];
+  var STUDY_ICONS = window.AFULL_ICONOS || {};
+  var STUDY_LVL_ICONS = ['sprout', 'code', 'globe', 'database', 'server', 'boxes', 'cloud', 'briefcase'];
   var studyTemas = [];
   var studyLogs = [];
   var studyPickIndex = 0;
   var studyTemaActual = null;
   var studyCurrent = 'pick';
+  var studyPrevScreen = 'bank';
   var studyRes = '';
+  var studyDur = 20;
   var studyRun = { total: 1200, left: 1200, endAt: 0, timer: null, paused: false };
+  try { studyDur = Number(localStorage.getItem('afull-study-min')) || 20; } catch (e) {}
+  if ([10, 20, 25, 45].indexOf(studyDur) < 0) studyDur = 20;
+
+  function studyIcon(name) {
+    return STUDY_ICONS[name] || '';
+  }
+
+  function studyNivelIcon(t) {
+    var m = /^Nivel\s+(\d+)/.exec(String(t.materia || ''));
+    var idx = m ? (+m[1]) - 1 : -1;
+    return studyIcon(STUDY_LVL_ICONS[idx] || 'book-open');
+  }
+
+  function studyChip(t) {
+    return '<span class="study-chip-lvl">' + studyNivelIcon(t) + '<span>' + t.materia + '</span></span>';
+  }
 
   function studyDue() {
     var hoy = today();
@@ -376,6 +396,7 @@
 
   function renderStudyCard() {
     var card = document.getElementById('study-card');
+    var title = document.getElementById('study-card-title');
     var sub = document.getElementById('study-sub');
     if (!card || !sub) return;
     if (!NATIVE || !localStore || !localStore.getTemas) {
@@ -383,22 +404,47 @@
       return;
     }
     card.hidden = false;
-    var due = studyDue();
-    if (!studyTemas.length) sub.textContent = 'Agrega tus primeros temas';
-    else if (!due.length) sub.textContent = 'Todo al día · ' + studyTemas.length + ' temas';
-    else sub.textContent = due.length + ' pendiente' + (due.length === 1 ? '' : 's') + ' · ' + studyTemas.length + ' en total';
+    var cands = studyCandidates();
+    if (!studyTemas.length) {
+      if (title) title.textContent = 'Estudiar';
+      sub.textContent = 'Agrega tus primeros temas';
+    } else if (!cands.length) {
+      if (title) title.textContent = 'Estudiar';
+      sub.textContent = 'Todo al día · ' + studyTemas.length + ' temas';
+    } else {
+      if (title) title.textContent = 'Hoy toca';
+      sub.textContent = cands[0].titulo;
+    }
   }
 
   function studyScreen(name) {
     studyCurrent = name;
-    ['pick', 'run', 'result', 'bank', 'hist'].forEach(function (n) {
+    ['pick', 'run', 'result', 'bank', 'hist', 'tema'].forEach(function (n) {
       var el = document.getElementById('study-' + n);
       if (el) el.hidden = n !== name;
     });
     var t = document.getElementById('study-title');
-    if (t) t.textContent = name === 'bank' ? 'Temas' : name === 'hist' ? 'Historial' : 'Estudiar';
+    if (t) {
+      t.textContent = name === 'bank' ? 'Temas' : name === 'hist' ? 'Historial' : name === 'tema' ? 'Ficha' : name === 'run' ? 'Estudiando' : 'Estudiar';
+    }
+    var nav = document.getElementById('study-nav');
+    if (nav) nav.hidden = !(name === 'pick' || name === 'bank' || name === 'hist');
+    var navMap = { pick: 'nav-hoy', bank: 'nav-temas', hist: 'nav-hist' };
+    ['nav-hoy', 'nav-temas', 'nav-hist'].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (b) b.classList.toggle('on', id === navMap[name]);
+    });
     if (name === 'bank') studyRenderBank();
     if (name === 'hist') studyRenderHist();
+  }
+
+  function studyRenderDur() {
+    var btns = document.querySelectorAll('.study-dur');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('on', Number(btns[i].getAttribute('data-min')) === studyDur);
+    }
+    var startBtn = document.getElementById('study-start');
+    if (startBtn) startBtn.textContent = 'Estudiar ' + studyDur + ' min';
   }
 
   function studyRenderPick() {
@@ -407,13 +453,21 @@
     var note = document.getElementById('study-pick-note');
     var startBtn = document.getElementById('study-start');
     var otherBtn = document.getElementById('study-other');
+    var fichaBtn = document.getElementById('study-ficha-btn');
+    var chip = document.getElementById('study-chip');
+    var durs = document.getElementById('study-durations');
     topic.textContent = '—';
     meta.textContent = '';
     note.textContent = '';
+    if (chip) chip.innerHTML = '';
+    studyTemaActual = null;
+    studyRenderDur();
     if (!studyTemas.length) {
       topic.textContent = 'Sin temas';
       meta.textContent = 'Agrega temas en el banco para empezar.';
       startBtn.hidden = true;
+      if (fichaBtn) fichaBtn.hidden = true;
+      if (durs) durs.hidden = true;
       otherBtn.hidden = false;
       otherBtn.textContent = 'Agregar temas';
       return;
@@ -423,17 +477,21 @@
       topic.textContent = 'Todo al día';
       meta.textContent = 'No tienes temas pendientes de repaso.';
       startBtn.hidden = true;
+      if (fichaBtn) fichaBtn.hidden = true;
+      if (durs) durs.hidden = true;
       otherBtn.hidden = false;
       otherBtn.textContent = 'Ver temas';
       return;
     }
     var t = cands[studyPickIndex % cands.length];
     studyTemaActual = t;
+    if (chip) chip.innerHTML = studyChip(t);
     topic.textContent = t.titulo;
-    meta.textContent = t.materia + ' · ' + studyReason(t);
+    meta.textContent = studyReason(t);
     startBtn.hidden = false;
     otherBtn.hidden = false;
-    startBtn.textContent = 'Estudiar 20 min';
+    if (fichaBtn) fichaBtn.hidden = false;
+    if (durs) durs.hidden = false;
     otherBtn.textContent = 'Otro tema';
   }
 
@@ -460,16 +518,23 @@
     var s = sec % 60;
     var el = document.getElementById('study-timer');
     if (el) el.textContent = m + ':' + (s < 10 ? '0' : '') + s;
+    var ring = document.getElementById('study-ring-fg');
+    if (ring) {
+      var C = 653.45;
+      var frac = studyRun.total > 0 ? sec / studyRun.total : 0;
+      ring.style.strokeDashoffset = String(C * (1 - frac));
+    }
   }
 
-  function studyStart() {
-    if (!studyTemaActual) return;
+  function studyBegin(t) {
+    if (!t) return;
+    studyTemaActual = t;
     studyRes = '';
-    studyRun.total = 1200;
-    studyRun.left = 1200;
+    studyRun.total = studyDur * 60;
+    studyRun.left = studyRun.total;
     studyRun.paused = false;
     studyRun.endAt = Date.now() + studyRun.total * 1000;
-    document.getElementById('study-run-topic').textContent = studyTemaActual.titulo;
+    document.getElementById('study-run-topic').textContent = t.titulo;
     document.getElementById('study-pause').textContent = 'Pausar';
     studyScreen('run');
     studyShowTime(studyRun.left);
@@ -482,6 +547,11 @@
       if (left <= 0) studyEnd();
     }, 300);
     studyNotifEnd();
+  }
+
+  function studyStart() {
+    if (!studyTemaActual) return;
+    studyBegin(studyTemaActual);
   }
 
   function studyTogglePause() {
@@ -500,6 +570,19 @@
   function studyMinutes() {
     var elapsed = studyRun.total - studyRun.left;
     return Math.max(1, Math.round(elapsed / 60));
+  }
+
+  function studyConfetti() {
+    if (typeof window.confetti !== 'function') return;
+    try {
+      window.confetti({
+        particleCount: 70,
+        spread: 65,
+        origin: { y: 0.7 },
+        colors: ['#b47cff', '#ffd451', '#41d18b', '#f4ecff'],
+        disableForReducedMotion: true
+      });
+    } catch (e) {}
   }
 
   function studyEnd() {
@@ -524,7 +607,7 @@
       ln.schedule({
         notifications: [{
           id: 999999,
-          title: 'Terminaste los 20 min',
+          title: 'Terminaste los ' + studyDur + ' min',
           body: 'Registra cómo te fue en la app',
           channelId: NOTIF_CHANNEL,
           schedule: { at: new Date(Date.now() + studyRun.total * 1000), allowWhileIdle: true }
@@ -554,6 +637,7 @@
       });
       await studyLoad();
       renderStudyCard();
+      studyConfetti();
       toast('Registrado: ' + studyTemaActual.titulo);
       studyPickIndex = 0;
       studyTemaActual = null;
@@ -610,22 +694,31 @@
       }
       var row = document.createElement('div');
       row.className = 'study-row';
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'study-row-btn';
       var info = document.createElement('div');
       info.className = 'study-row-info';
       var title = document.createElement('div');
       title.className = 'study-row-title';
-      title.textContent = t.titulo;
+      title.innerHTML = studyNivelIcon(t);
+      var tt = document.createElement('span');
+      tt.textContent = t.titulo;
+      title.appendChild(tt);
       var sub = document.createElement('div');
       sub.className = 'study-row-sub';
-      sub.textContent = t.proximo ? 'Próximo repaso: ' + studyFmtDate(t.proximo) : 'Sin repasar';
+      sub.textContent = (t.proximo ? 'Próximo repaso: ' + studyFmtDate(t.proximo) : 'Sin repasar') + (t.notas ? ' · con apuntes' : '');
       info.appendChild(title);
       info.appendChild(sub);
-      row.appendChild(info);
+      btn.appendChild(info);
+      btn.addEventListener('click', function () { studyOpenTema(t); });
+      row.appendChild(btn);
       var del = document.createElement('button');
       del.type = 'button';
       del.className = 'study-row-del';
       del.textContent = 'Quitar';
-      del.addEventListener('click', async function () {
+      del.addEventListener('click', async function (ev) {
+        ev.stopPropagation();
         if (!confirm('¿Quitar "' + t.titulo + '" del banco?')) return;
         await localStore.deleteTema(t.id);
         await studyLoad();
@@ -651,6 +744,87 @@
     await studyLoad();
     studyRenderBank();
     renderStudyCard();
+  }
+
+  function studyResultLabel(r) {
+    return r === 'bien' ? 'Lo entendí' : r === 'regular' ? 'Más o menos' : 'Repetir';
+  }
+
+  function studyOpenTema(t) {
+    studyPrevScreen = studyCurrent === 'pick' ? 'pick' : 'bank';
+    studyTemaActual = t;
+    document.getElementById('tema-chip').innerHTML = studyChip(t);
+    document.getElementById('tema-titulo').textContent = t.titulo;
+    var estado = [];
+    estado.push(t.proximo ? 'Próximo repaso: ' + studyFmtDate(t.proximo) : 'Sin repasar');
+    estado.push('Nivel ' + ((t.nivel || 0) + 1));
+    if (t.ultima) estado.push('Último: ' + studyFmtDate(t.ultima));
+    document.getElementById('tema-estado').textContent = estado.join(' · ');
+    document.getElementById('tema-link-edit').value = t.link || '';
+    document.getElementById('tema-notas').value = t.notas || '';
+    studyUpdateLinkOpen();
+    studyScreen('tema');
+    var box = document.getElementById('tema-historial');
+    box.innerHTML = '';
+    var pintar = function (hist) {
+      box.innerHTML = '';
+      if (!hist || !hist.length) {
+        var e = document.createElement('div');
+        e.className = 'study-note';
+        e.textContent = 'Aún no estudiaste este tema.';
+        box.appendChild(e);
+        return;
+      }
+      hist.forEach(function (l) {
+        var row = document.createElement('div');
+        row.className = 'study-hist-row';
+        var left = document.createElement('div');
+        left.textContent = studyFmtDate(l.fecha) + ' · ' + (l.minutos || 0) + ' min';
+        var sm = document.createElement('small');
+        sm.textContent = studyResultLabel(l.resultado) + (l.nota ? ' · ' + l.nota : '');
+        left.appendChild(sm);
+        row.appendChild(left);
+        box.appendChild(row);
+      });
+    };
+    pintar([]);
+    if (localStore.getEstudioLogsDe) {
+      localStore.getEstudioLogsDe(t.id).then(pintar).catch(function () {});
+    }
+  }
+
+  function studyUpdateLinkOpen() {
+    var a = document.getElementById('tema-link-open');
+    if (!a) return;
+    var v = String(document.getElementById('tema-link-edit').value || '').trim();
+    if (/^https?:\/\//i.test(v)) {
+      a.href = v;
+      a.hidden = false;
+    } else {
+      a.hidden = true;
+    }
+  }
+
+  async function studyTemaGuardar() {
+    if (!studyTemaActual) return;
+    var link = String(document.getElementById('tema-link-edit').value || '').trim();
+    var notas = String(document.getElementById('tema-notas').value || '');
+    try {
+      await localStore.guardarTema({
+        id: studyTemaActual.id,
+        titulo: studyTemaActual.titulo,
+        materia: studyTemaActual.materia,
+        link: link,
+        notas: notas
+      });
+      await studyLoad();
+      var t = null;
+      for (var i = 0; i < studyTemas.length; i++) if (studyTemas[i].id === studyTemaActual.id) t = studyTemas[i];
+      if (t) studyTemaActual = t;
+      toast('Apuntes guardados');
+    } catch (e) {
+      toast('No se pudo guardar');
+    }
   }
 
   function studyWeekStart() {
@@ -694,8 +868,7 @@
       left.appendChild(sm);
       var right = document.createElement('div');
       right.style.textAlign = 'right';
-      var res = l.resultado === 'bien' ? 'Lo entendí' : l.resultado === 'regular' ? 'Más o menos' : 'Repetir';
-      right.innerHTML = '<div>' + studyFmtDate(l.fecha) + ' · ' + (l.minutos || 0) + ' min</div><small>' + res + '</small>';
+      right.innerHTML = '<div>' + studyFmtDate(l.fecha) + ' · ' + (l.minutos || 0) + ' min</div><small>' + studyResultLabel(l.resultado) + '</small>';
       row.appendChild(left);
       row.appendChild(right);
       box.appendChild(row);
@@ -721,6 +894,12 @@
         studyRenderPick();
       });
     }
+    var fichaBtn = document.getElementById('study-ficha-btn');
+    if (fichaBtn) {
+      fichaBtn.addEventListener('click', function () {
+        if (studyTemaActual) studyOpenTema(studyTemaActual);
+      });
+    }
     var pauseBtn = document.getElementById('study-pause');
     if (pauseBtn) pauseBtn.addEventListener('click', studyTogglePause);
     var finishBtn = document.getElementById('study-finish');
@@ -739,27 +918,33 @@
         });
       })(chips[i]);
     }
-    var bankBtn = document.getElementById('study-bank-btn');
-    if (bankBtn) {
-      bankBtn.addEventListener('click', function () {
-        if (studyCurrent === 'bank') {
-          studyScreen('pick');
-          studyRenderPick();
-        } else {
-          studyScreen('bank');
-        }
+    var durs = document.querySelectorAll('.study-dur');
+    for (var d = 0; d < durs.length; d++) {
+      (function (btn) {
+        btn.addEventListener('click', function () {
+          studyDur = Number(btn.getAttribute('data-min')) || 20;
+          try { localStorage.setItem('afull-study-min', String(studyDur)); } catch (e) {}
+          studyRenderDur();
+        });
+      })(durs[d]);
+    }
+    var nHoy = document.getElementById('nav-hoy');
+    if (nHoy) {
+      nHoy.innerHTML = studyIcon('sun') + '<span>Hoy</span>';
+      nHoy.addEventListener('click', function () {
+        studyScreen('pick');
+        studyRenderPick();
       });
     }
-    var histBtn = document.getElementById('study-hist-btn');
-    if (histBtn) {
-      histBtn.addEventListener('click', function () {
-        if (studyCurrent === 'hist') {
-          studyScreen('pick');
-          studyRenderPick();
-        } else {
-          studyScreen('hist');
-        }
-      });
+    var nTemas = document.getElementById('nav-temas');
+    if (nTemas) {
+      nTemas.innerHTML = studyIcon('book-open') + '<span>Temas</span>';
+      nTemas.addEventListener('click', function () { studyScreen('bank'); });
+    }
+    var nHist = document.getElementById('nav-hist');
+    if (nHist) {
+      nHist.innerHTML = studyIcon('history') + '<span>Historial</span>';
+      nHist.addEventListener('click', function () { studyScreen('hist'); });
     }
     var buscar = document.getElementById('tema-buscar');
     if (buscar) buscar.addEventListener('input', function () {
@@ -773,6 +958,23 @@
     });
     var addBtn = document.getElementById('tema-add');
     if (addBtn) addBtn.addEventListener('click', studyAddTema);
+    var volver = document.getElementById('tema-volver');
+    if (volver) {
+      volver.addEventListener('click', function () {
+        studyScreen(studyPrevScreen === 'pick' ? 'pick' : 'bank');
+        if (studyPrevScreen === 'pick') studyRenderPick();
+      });
+    }
+    var guardar = document.getElementById('tema-guardar');
+    if (guardar) guardar.addEventListener('click', studyTemaGuardar);
+    var estudiar = document.getElementById('tema-estudiar');
+    if (estudiar) {
+      estudiar.addEventListener('click', function () {
+        if (studyTemaActual) studyBegin(studyTemaActual);
+      });
+    }
+    var linkEdit = document.getElementById('tema-link-edit');
+    if (linkEdit) linkEdit.addEventListener('input', studyUpdateLinkOpen);
   }
 
   async function checkOta() {

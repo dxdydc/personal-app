@@ -1,6 +1,6 @@
 /* Service worker: guarda el shell para que la app abra sin internet. */
-var CACHE = 'habitos-entreno-v92';
-var ASSETS = ['./', 'index.html', 'app.js', 'temas.js', 'vendor/anime.min.js', 'manifest.webmanifest', 'icon.jpg', 'fonts/barlow-condensed-600.woff2', 'fonts/barlow-condensed-700.woff2', 'fonts/manrope-latin.woff2'];
+var CACHE = 'habitos-entreno-v93';
+var ASSETS = ['./', 'index.html', 'app.js', 'temas.js', 'iconos.js', 'vendor/anime.min.js', 'vendor/confetti.min.js', 'manifest.webmanifest', 'icon.jpg', 'fonts/barlow-condensed-600.woff2', 'fonts/barlow-condensed-700.woff2', 'fonts/manrope-latin.woff2', 'fonts/jetbrains-mono-600.woff2'];
 
 self.addEventListener('install', function (event) {
   event.waitUntil(

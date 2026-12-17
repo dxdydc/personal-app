@@ -23,9 +23,10 @@ function conn() {
       await db.execute('CREATE TABLE IF NOT EXISTS agenda_overrides (id TEXT PRIMARY KEY, date TEXT NOT NULL, start TEXT NOT NULL, end TEXT, title TEXT NOT NULL, note TEXT)');
       await db.execute('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)');
       await db.execute('CREATE TABLE IF NOT EXISTS workout_logs (date TEXT PRIMARY KEY, state TEXT NOT NULL)');
-      await db.execute('CREATE TABLE IF NOT EXISTS temas (id TEXT PRIMARY KEY, titulo TEXT NOT NULL, materia TEXT NOT NULL, prioridad INTEGER NOT NULL DEFAULT 2, link TEXT, nivel INTEGER NOT NULL DEFAULT 0, proximo TEXT, ultima TEXT, creado TEXT NOT NULL, orden INTEGER NOT NULL DEFAULT 0)');
+      await db.execute('CREATE TABLE IF NOT EXISTS temas (id TEXT PRIMARY KEY, titulo TEXT NOT NULL, materia TEXT NOT NULL, prioridad INTEGER NOT NULL DEFAULT 2, link TEXT, notas TEXT, nivel INTEGER NOT NULL DEFAULT 0, proximo TEXT, ultima TEXT, creado TEXT NOT NULL, orden INTEGER NOT NULL DEFAULT 0)');
       await db.execute('CREATE TABLE IF NOT EXISTS estudio_logs (id TEXT PRIMARY KEY, tema_id TEXT NOT NULL, titulo TEXT, materia TEXT, fecha TEXT NOT NULL, minutos INTEGER NOT NULL, resultado TEXT NOT NULL, nota TEXT)');
       try { await db.execute('ALTER TABLE temas ADD COLUMN orden INTEGER NOT NULL DEFAULT 0'); } catch (e) {}
+      try { await db.execute('ALTER TABLE temas ADD COLUMN notas TEXT'); } catch (e) {}
       return db;
     })();
   }
@@ -119,13 +120,14 @@ function sumarDias(fecha, dias) {
 
 async function getTemas() {
   const db = await conn();
-  const res = await db.query('SELECT id, titulo, materia, prioridad, link, nivel, proximo, ultima, creado, orden FROM temas ORDER BY orden ASC, materia ASC, titulo ASC');
+  const res = await db.query('SELECT id, titulo, materia, prioridad, link, notas, nivel, proximo, ultima, creado, orden FROM temas ORDER BY orden ASC, materia ASC, titulo ASC');
   return (res.values || []).map((r) => ({
     id: r.id,
     titulo: r.titulo,
     materia: r.materia,
     prioridad: Number(r.prioridad) || 2,
     link: r.link || '',
+    notas: r.notas || '',
     nivel: Number(r.nivel) || 0,
     proximo: r.proximo || null,
     ultima: r.ultima || null,
@@ -168,6 +170,30 @@ async function addTema(t) {
     [id, String(t.titulo || '').trim(), String(t.materia || 'General').trim(), Number(t.prioridad) || 2, t.link ? String(t.link) : null, hoyLocal(), orden]
   );
   return id;
+}
+
+/* Actualiza los datos editables de un tema (título, nivel, link, apuntes). */
+async function guardarTema(t) {
+  const db = await conn();
+  await db.run(
+    'UPDATE temas SET titulo = ?, materia = ?, link = ?, notas = ? WHERE id = ?',
+    [String(t.titulo || '').trim(), String(t.materia || 'Mis temas').trim(), t.link ? String(t.link) : null, t.notas != null ? String(t.notas) : null, t.id]
+  );
+}
+
+async function getEstudioLogsDe(temaId) {
+  const db = await conn();
+  const res = await db.query('SELECT id, tema_id, titulo, materia, fecha, minutos, resultado, nota FROM estudio_logs WHERE tema_id = ? ORDER BY fecha DESC, rowid DESC LIMIT 50', [temaId]);
+  return (res.values || []).map((r) => ({
+    id: r.id,
+    temaId: r.tema_id,
+    titulo: r.titulo || '',
+    materia: r.materia || '',
+    fecha: r.fecha,
+    minutos: Number(r.minutos) || 0,
+    resultado: r.resultado,
+    nota: r.nota || ''
+  }));
 }
 
 async function deleteTema(id) {
@@ -236,7 +262,9 @@ window.AFullStore = {
   getTemas,
   addTema,
   addTemas,
+  guardarTema,
   deleteTema,
   getEstudioLogs,
+  getEstudioLogsDe,
   registrarEstudio
 };
