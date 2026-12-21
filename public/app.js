@@ -1691,29 +1691,34 @@
 
   var ROUTINES = {
     1: { focus: 'Pecho y tríceps', exercises: [
-      EX.flexiones,
-      { name: 'Fondos de tríceps en silla', unit: 'reps', base: 6, step: 1, max: 20,
-        que: 'La parte de atrás de los brazos (tríceps) y los hombros.',
-        ponte: 'Siéntate al borde de una silla firme. Manos al lado de la cadera, agarrando el borde. Desliza el trasero hacia afuera.',
-        pasos: ['Estira los brazos para sostener tu peso.', 'Baja el cuerpo doblando los codos hacia atrás.', 'Baja solo hasta donde no sientas dolor.', 'Empuja con las manos para volver a subir.'],
-        respira: 'Toma aire al bajar. Suelta el aire al empujar.',
-        errores: ['Encoger los hombros hacia las orejas.', 'Separar la espalda de la silla hacia adelante.'],
-        facil: 'Dobla más las piernas y no bajes tanto.' },
-      { name: 'Flexiones inclinadas', unit: 'reps', base: 8, step: 1, max: 25,
+      { name: 'Flexiones normales', unit: 'reps', base: 8, step: 1, max: 12, desde: '2026-12-21',
+        que: 'Pecho, hombros y tríceps.',
+        ponte: 'Boca abajo, manos en el suelo a la altura del pecho y un poco más anchas que los hombros. Piernas estiradas, punta de los pies apoyada.',
+        pasos: ['Aprieta el abdomen y mantén el cuerpo recto como una tabla.', 'Baja el pecho doblando los codos cerca del cuerpo.', 'Empuja para volver arriba sin dejar caer la cadera.', 'Repite con control, sin prisa.'],
+        respira: 'Toma aire al bajar. Suelta el aire al empujar hacia arriba.',
+        errores: ['Dejar caer la cadera o levantar el trasero.', 'Abrir mucho los codos hacia los lados.'],
+        facil: 'Apoya las rodillas en el suelo o usa una mesa más alta.' },
+      { name: 'Flexiones inclinadas', unit: 'reps', base: 8, step: 1, max: 12, desde: '2026-12-21',
         que: 'Pecho y tríceps, con menos peso del cuerpo.',
         ponte: 'Apoya las manos en el borde de una mesa, una cama o una pared. Da un paso atrás y deja el cuerpo recto.',
         pasos: ['Manos un poco más anchas que los hombros.', 'Baja el pecho hacia el apoyo doblando los codos.', 'Empuja para volver arriba.', 'Mantén el cuerpo en línea todo el tiempo.'],
         respira: 'Toma aire al bajar. Suelta el aire al empujar.',
         errores: ['Doblar la cadera como si te sentaras.', 'Bajar solo la cabeza y no el pecho.'],
         facil: 'Usa un apoyo más alto. La pared es la versión más fácil.' },
-      { name: 'Plancha', unit: 's', base: 20, step: 5, max: 60,
-        que: 'Abdomen y espalda baja. Es el centro que sostiene todo el cuerpo.',
-        ponte: 'Apóyate en los antebrazos y en las puntas de los pies. Los codos van justo debajo de los hombros.',
-        pasos: ['Aprieta el abdomen como si fueras a recibir un golpe.', 'Aprieta los glúteos.', 'Mantén la espalda recta, sin hundir ni subir la cadera.', 'Aguanta el tiempo sin moverte.'],
-        respira: 'Respira normal, corto y constante. No aguantes el aire.',
-        errores: ['Hundir la espalda baja.', 'Levantar demasiado el trasero.'],
-        facil: 'Apoya las rodillas en el suelo o hazla de pie contra una pared.' },
-      EX.jumping
+      { name: 'Fondos en silla', unit: 'reps', base: 8, step: 1, max: 12, desde: '2026-12-21',
+        que: 'Tríceps y hombros.',
+        ponte: 'Siéntate al borde de una silla firme. Manos al lado de la cadera, agarrando el borde. Desliza el trasero hacia afuera.',
+        pasos: ['Estira los brazos para sostener tu peso.', 'Baja el cuerpo doblando los codos hacia atrás.', 'Baja solo hasta donde no sientas dolor.', 'Empuja con las manos para volver a subir.'],
+        respira: 'Toma aire al bajar. Suelta el aire al empujar.',
+        errores: ['Encoger los hombros hacia las orejas.', 'Separar la espalda de la silla hacia adelante.'],
+        facil: 'Dobla más las piernas y no bajes tanto.' },
+      { name: 'Extensión de tríceps contra la pared', unit: 'reps', base: 10, step: 1, max: 15, desde: '2026-12-21',
+        que: 'Tríceps (la parte de atrás del brazo).',
+        ponte: 'De pie frente a la pared, a un paso. Apoya las manos en la pared a la altura de los hombros, con los brazos estirados.',
+        pasos: ['Dobla los codos y acerca el cuerpo hacia la pared.', 'Los codos van pegados al cuerpo y apuntan hacia abajo.', 'Baja hasta donde controles.', 'Empuja con las manos para volver a estirar los brazos.'],
+        respira: 'Toma aire al bajar. Suelta el aire al empujar.',
+        errores: ['Abrir los codos hacia los lados.', 'Arquear la espalda baja.'],
+        facil: 'Da un paso más cerca de la pared para cargar menos peso.' }
     ] },
     2: { focus: 'Espalda y bíceps', exercises: [
       { name: 'Superman', unit: 'reps', base: 8, step: 1, max: 20,
@@ -1921,7 +1926,7 @@
   function updateWorkoutProgress() {
     var state = loadWorkoutState();
     var doneEl = document.getElementById('wk-done');
-    if (doneEl) doneEl.textContent = totalDone(state) + ' / 15 series';
+    if (doneEl) doneEl.textContent = totalDone(state) + ' / ' + workoutSets() + ' series';
     var segs = document.getElementById('wk-segs');
     var routine = workoutRoutine();
     if (segs && routine) {
@@ -1935,17 +1940,18 @@
     }
   }
 
-  function completedSessionsFor(idx) {
+  function completedSessionsFor(idx, desde) {
     var count = 0;
     workoutLogEach(function (dateKey, st) {
       if (dateKey === today()) return;
+      if (desde && dateKey < desde) return;
       if (st[idx + '-1'] && st[idx + '-2'] && st[idx + '-3']) count++;
     });
     return count;
   }
 
   function repsFor(ex, idx) {
-    return Math.min(ex.max, ex.base + completedSessionsFor(idx) * ex.step);
+    return Math.min(ex.max, ex.base + completedSessionsFor(idx, ex.desde) * ex.step);
   }
 
   function fmtTime(sec) {
@@ -1963,6 +1969,23 @@
     var d = new Date();
     var day = d.getDay() === 0 ? 7 : d.getDay();
     return ROUTINES[day] || null;
+  }
+
+  function routineSets(day) {
+    var r = ROUTINES[day];
+    return r ? r.exercises.length * 3 : 15;
+  }
+
+  function workoutSets() {
+    var r = workoutRoutine();
+    return r ? r.exercises.length * 3 : 15;
+  }
+
+  function workoutDayOf(dateKey) {
+    var p = String(dateKey).split('-');
+    var d = new Date(+p[0], +p[1] - 1, +p[2]);
+    var day = d.getDay();
+    return day === 0 ? 7 : day;
   }
 
   var restId = null;
@@ -2258,7 +2281,7 @@
     var st = workoutLogGet(dateKey);
     var n = 0;
     for (var k in st) if (st[k]) n++;
-    return n >= 15;
+    return n >= routineSets(workoutDayOf(dateKey));
   }
 
   function shiftDate(d, days) {
@@ -2321,7 +2344,7 @@
     pendingMark = { idx: idx, s: s };
     renderWorkout();
     if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
-    if (totalDone(st) >= 15) {
+    if (totalDone(st) >= workoutSets()) {
       setTimeout(showFinish, 340);
       return;
     }
