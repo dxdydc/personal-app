@@ -1691,6 +1691,26 @@
   .study-nivel-chip svg { width: 13px; height: 13px; }
   .study-row-title { display: flex; align-items: center; gap: 6px; }
   .study-row-title svg { width: 13px; height: 13px; opacity: .7; flex: none; }
+
+  /* ---------- entrenamiento A/B ---------- */
+  .wk-reagendar {
+    margin-left: auto; margin-right: 8px; padding: 7px 12px; border-radius: 999px;
+    background: rgba(255, 212, 81, .14); border: 1px solid rgba(255, 212, 81, .4);
+    color: #ffd451; font-family: inherit; font-size: 11.5px; font-weight: 700;
+  }
+  .wk-reagendar[hidden] { display: none; }
+  .wk-log { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 10px auto 2px; }
+  .wk-log[hidden] { display: none; }
+  .wk-log label { font-size: 11.5px; font-weight: 700; color: rgba(244,236,255,.7); display: inline-flex; align-items: center; gap: 6px; }
+  .wk-log input, .wk-set-reps {
+    width: 64px; padding: 8px 6px; text-align: center; border-radius: 10px;
+    background: rgba(10, 6, 18, .55); border: 1px solid rgba(190, 140, 255, .32);
+    color: #f4ecff; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; font-weight: 600; outline: none;
+  }
+  .wk-log input:focus, .wk-set-reps:focus { border-color: #b47cff; }
+  .wk-log .wk-log-side { font-size: 11px; font-weight: 700; color: #ffd451; }
+  .wk-set-reps { width: 52px; padding: 6px 4px; margin-left: 6px; }
+  .wk-guide-note { margin: 14px 0 4px; font-size: 12px; line-height: 1.45; color: rgba(244,236,255,.7); text-align: center; }
 </style>
 </head>
 <body>
@@ -1954,6 +1974,7 @@
 
     <div class="wk-top">
       <div class="wk-segs" id="wk-segs"></div>
+      <button class="wk-reagendar" id="wk-reagendar" type="button">No puedo hoy</button>
       <span class="workout-test" id="workout-test" hidden>PRUEBA</span>
     </div>
 
@@ -1969,6 +1990,8 @@
 
       <div class="wk-metric" id="wk-metric">3 × 5</div>
       <div class="wk-metric-sub" id="wk-metric-sub">repeticiones por serie</div>
+
+      <div class="wk-log" id="wk-log" hidden></div>
 
       <div class="wk-sets" id="wk-sets"></div>
     </div>
@@ -1997,7 +2020,7 @@
     </button>
     <div class="wk-rest-segs" id="rest-segs"></div>
     <div class="wk-rest-actions">
-      <button type="button" id="rest-plus" class="wk-rest-plus"><span aria-hidden="true">+</span>15 s</button>
+      <button type="button" id="rest-plus" class="wk-rest-plus"><span aria-hidden="true">+</span>30 s</button>
       <button type="button" id="rest-skip" class="wk-rest-skip">Saltar<span aria-hidden="true">→</span></button>
     </div>
   </div>
@@ -2011,6 +2034,7 @@
       </div>
       <div class="wk-guide-tabs" id="wk-guide-tabs"><span class="wk-guide-pill" id="wk-guide-pill" aria-hidden="true"></span></div>
       <div class="wk-guide-body" id="wk-guide-body"></div>
+      <p class="wk-guide-note">Deja aproximadamente 2 repeticiones en reserva. No necesitas llegar al fallo muscular en cada serie.</p>
     </div>
   </div>
 
@@ -2020,7 +2044,7 @@
     <div class="wk-finish-ring" id="wk-finish-ring" aria-hidden="true"></div>
     <div class="wk-finish-badge" id="wk-finish-badge" aria-hidden="true">✓</div>
     <div class="wk-finish-title">Entreno<br>completo</div>
-    <div class="wk-finish-stats"><b><span id="wk-finish-sets">0</span>/15</b> series</div>
+    <div class="wk-finish-stats"><b><span id="wk-finish-sets">0</span>/<span id="wk-finish-total">15</span></b> series</div>
     <div class="wk-finish-streak">🔥 <b id="wk-finish-streak">0</b> <span id="wk-finish-racha-label">días</span> de racha</div>
     <button class="wk-finish-btn" id="wk-finish-close" type="button">Listo</button>
   </div>

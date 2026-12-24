@@ -1546,23 +1546,20 @@
     var text = document.getElementById('train-text');
     var time = document.getElementById('train-time');
     if (!card || !tag || !text || !time) return;
-    var train = null;
-    for (var i = 0; i < agenda.length; i++) {
-      if (/entrenamiento|entrenar/i.test(agenda[i].title)) { train = agenda[i]; break; }
-    }
-    if (!train) {
+    var routine = routineForDate(today());
+    if (!routine) {
       card.classList.add('rest');
       tag.textContent = 'DESCANSO';
       text.textContent = 'Hoy descansa el cuerpo';
       time.textContent = '';
       return;
     }
+    var train = trainingOf(agenda);
     card.classList.remove('rest');
     tag.textContent = 'ENTRENO';
-    var now = new Date();
-    var nowMin = now.getHours() * 60 + now.getMinutes();
-    text.textContent = minutesOfDay(train.start) >= nowMin ? 'Hoy toca entrenar' : 'Entreno de hoy';
-    time.textContent = train.start;
+    var doneToday = totalDone(loadWorkoutState()) >= totalSets(routine);
+    text.textContent = (doneToday ? 'Entreno de hoy · ' : 'Hoy toca entrenar · ') + routine.label;
+    time.textContent = train ? train.start : '';
   }
 
   function relLabel(min) {
@@ -1686,154 +1683,120 @@
       respira: 'Respira al ritmo del movimiento, sin aguantar.',
       errores: ['Hundir la espalda en plancha.', 'Aterrizar rígido.'],
       facil: 'Hazlo sin salto y lleva los pies atrás caminando.'
+    },
+
+    /* ---------- nuevos ejercicios (rutinas A/B) ---------- */
+    flexTrad: {
+      id: 'flex-trad', name: 'Flexiones tradicionales', unit: 'reps', base: 8, step: 1, max: 12, sets: 3, desde: '2026-12-24',
+      que: 'Pecho, hombros y tríceps. Es el empuje básico con tu peso corporal.',
+      ponte: 'Boca abajo, manos en el suelo a la altura del pecho y un poco más anchas que los hombros. Piernas estiradas y punta de los pies apoyada.',
+      pasos: ['Aprieta el abdomen y los glúteos: el cuerpo queda recto como una tabla.', 'Baja el pecho doblando los codos cerca del cuerpo, sin abrirlos del todo.', 'Cuando el pecho quede a un puño del suelo, empuja para subir.', 'Trabaja en el rango de 8 a 12 repeticiones y deja unas 2 en reserva.'],
+      respira: 'Toma aire al bajar. Suelta el aire al empujar hacia arriba.',
+      errores: ['Dejar caer la cadera o levantar el trasero.', 'Bajar solo la cabeza y no el pecho.'],
+      facil: 'Apoya las rodillas en el suelo o eleva las manos en una mesa. Progresión futura: flexiones declinadas (pies elevados sobre una superficie estable y manos en el suelo), solo cuando domines 3×12 con muy buena técnica.'
+    },
+    goblet: {
+      id: 'goblet', name: 'Sentadilla goblet con mancuerna', unit: 'reps', base: 10, step: 1, max: 12, sets: 3, peso: true, desde: '2026-12-24',
+      que: 'Cuádriceps, glúteos y core. Es una sentadilla con el peso al frente.',
+      ponte: 'De pie, pies un poco más anchos que los hombros y puntas hacia afuera. Sostén una mancuerna contra el pecho con ambas manos, con los codos apuntando hacia abajo.',
+      pasos: ['Lleva la cadera hacia atrás y hacia abajo, como si te sentaras en una silla.', 'Baja hasta que el muslo quede cerca de paralelo al suelo.', 'Empuja con los talones para subir, apretando los glúteos.', 'Mantén el pecho arriba y las rodillas alineadas con los pies.'],
+      respira: 'Toma aire al bajar. Suelta el aire al subir.',
+      errores: ['Que las rodillas se metan hacia adentro.', 'Levantar los talones o inclinar demasiado el tronco.'],
+      facil: 'Baja solo hasta la mitad o usa una mancuerna más ligera.'
+    },
+    remoUna: {
+      id: 'remo-una', name: 'Remo con mancuerna a una mano', unit: 'reps', base: 10, step: 1, max: 12, sets: 3, peso: true, porLado: true, desde: '2026-12-24',
+      que: 'Espalda y bíceps. Trabaja un lado a la vez.',
+      ponte: 'Apoya una mano y una rodilla en una silla o banco firme. Espalda recta, casi paralela al suelo. La otra mano sostiene la mancuerna con el brazo colgando.',
+      pasos: ['Tira de la mancuerna hacia la cadera llevando el codo hacia atrás, pegado al cuerpo.', 'Aprieta el omóplato arriba un segundo.', 'Baja despacio hasta estirar el brazo.', 'Completa las repeticiones de un lado y luego cambia.'],
+      respira: 'Suelta el aire al tirar. Toma aire al bajar.',
+      errores: ['Girar el tronco para ayudarte.', 'Encoger el hombro hacia la oreja.'],
+      facil: 'Usa una mancuerna más ligera y sube el codo menos.'
+    },
+    pmRumano: {
+      id: 'pm-rumano', name: 'Peso muerto rumano con mancuernas', unit: 'reps', base: 10, step: 1, max: 12, sets: 3, peso: true, desde: '2026-12-24',
+      que: 'Cadena posterior: glúteos e isquiotibiales (parte de atrás del muslo).',
+      ponte: 'De pie, pies al ancho de la cadera. Una mancuerna en cada mano delante de los muslos, palmas hacia ti, rodillas ligeramente dobladas.',
+      pasos: ['Lleva la cadera hacia atrás manteniendo la espalda recta.', 'Baja las mancuernas pegadas a las piernas hasta sentir el estiramiento en la parte de atrás del muslo.', 'Vuelve a subir empujando la cadera hacia adelante y apretando los glúteos.', 'No redondees la espalda en ningún momento.'],
+      respira: 'Toma aire al bajar. Suelta el aire al subir.',
+      errores: ['Redondear la espalda baja.', 'Doblar demasiado las rodillas como en una sentadilla.'],
+      facil: 'Baja solo hasta la rodilla o usa menos peso.'
+    },
+    plancha: {
+      id: 'plancha', name: 'Plancha', unit: 's', base: 20, step: 5, max: 40, sets: 3, desde: '2026-12-24',
+      que: 'Abdomen, core y espalda baja. Es el centro que sostiene todo el cuerpo.',
+      ponte: 'Apóyate en los antebrazos y en las puntas de los pies. Los codos van justo debajo de los hombros.',
+      pasos: ['Aprieta el abdomen como si fueras a recibir un golpe.', 'Aprieta los glúteos.', 'Mantén la espalda recta, sin hundir ni subir la cadera.', 'Aguanta el tiempo sin moverte.'],
+      respira: 'Respira normal, corto y constante. No aguantes el aire.',
+      errores: ['Hundir la espalda baja.', 'Levantar demasiado el trasero.'],
+      facil: 'Apoya las rodillas en el suelo o hazla de pie contra una pared.'
+    },
+    pike: {
+      id: 'flex-pica', name: 'Flexiones en pica', unit: 'reps', base: 6, step: 1, max: 10, sets: 3, desde: '2026-12-24',
+      que: 'Hombros y tríceps. Es la progresión hacia el press de hombros con tu peso.',
+      ponte: 'Desde plancha alta, camina con los pies hacia las manos. La cadera sube y el cuerpo forma una V invertida.',
+      pasos: ['Mantén las piernas casi rectas y la cadera bien arriba.', 'Baja la cabeza hacia el suelo entre las manos, doblando los codos.', 'Empuja para volver arriba sin dejar caer la cadera.', 'Mantén siempre la cadera alta.'],
+      respira: 'Toma aire al bajar. Suelta el aire al empujar.',
+      errores: ['Bajar la cadera y terminar en plancha normal.', 'Abrir los codos del todo.'],
+      facil: 'Pon las manos en una silla o mesa alta y baja menos.'
+    },
+    bulgara: {
+      id: 'bulgara', name: 'Sentadilla búlgara', unit: 'reps', base: 8, step: 1, max: 10, sets: 3, porLado: true, desde: '2026-12-24',
+      que: 'Cuádriceps y glúteos, una pierna a la vez.',
+      ponte: 'De pie, de espaldas a una silla o banco. Apoya el empeine del pie de atrás en la silla. El pie de adelante queda al frente, firme.',
+      pasos: ['Baja el cuerpo doblando la rodilla de adelante hasta que el muslo quede cerca de paralelo al suelo.', 'Mantén el tronco recto y la rodilla de adelante alineada con el pie.', 'Empuja con el talón de adelante para subir.', 'Completa las repeticiones de una pierna y luego cambia.'],
+      respira: 'Toma aire al bajar. Suelta el aire al subir.',
+      errores: ['Que la rodilla de adelante se vaya hacia adentro.', 'Inclinar el tronco demasiado hacia adelante.'],
+      facil: 'Usa una silla más baja o baja solo hasta la mitad.'
+    },
+    pressHombros: {
+      id: 'press-hombros', name: 'Press de hombros con mancuernas', unit: 'reps', base: 8, step: 1, max: 12, sets: 3, peso: true, desde: '2026-12-24',
+      que: 'Hombros y tríceps, de pie o sentado.',
+      ponte: 'Sentado o de pie con la espalda recta. Una mancuerna en cada mano a la altura de los hombros, palmas al frente y codos abajo.',
+      pasos: ['Empuja las mancuernas hacia arriba hasta estirar los brazos.', 'Sin bloquear del todo los codos, baja despacio hasta la altura de los hombros.', 'Mantén el abdomen apretado y la espalda recta.', 'No arquees la espalda baja al empujar.'],
+      respira: 'Suelta el aire al empujar. Toma aire al bajar.',
+      errores: ['Arquear la espalda baja.', 'Empujar con impulso desde las piernas.'],
+      facil: 'Usa mancuernas más ligeras o hazlo sentado con respaldo.'
+    },
+    curlBiceps: {
+      id: 'curl-biceps', name: 'Curl de bíceps con mancuernas', unit: 'reps', base: 10, step: 1, max: 12, sets: 2, peso: true, desde: '2026-12-24',
+      que: 'Bíceps (parte de adelante del brazo).',
+      ponte: 'De pie, una mancuerna en cada mano con los brazos estirados a los lados, palmas al frente.',
+      pasos: ['Sube las mancuernas doblando los codos, sin mover los brazos hacia adelante.', 'Aprieta el bíceps arriba un segundo.', 'Baja despacio hasta estirar el brazo por completo.', 'Mantén los codos pegados al torso.'],
+      respira: 'Suelta el aire al subir. Toma aire al bajar.',
+      errores: ['Balancear el cuerpo para subir el peso.', 'Abrir los codos hacia los lados.'],
+      facil: 'Usa mancuernas más ligeras y sube solo hasta la mitad.'
+    },
+    flexDeclinadas: {
+      id: 'flex-declinadas', name: 'Flexiones declinadas', unit: 'reps', base: 6, step: 1, max: 12, sets: 3, desde: '2026-12-24',
+      que: 'Pecho y hombros. Progresión futura: no entra en la rutina hasta que domines las flexiones tradicionales.',
+      ponte: 'Boca abajo con los pies elevados sobre una superficie estable (silla, banco o cama) y las manos apoyadas en el suelo a la altura del pecho.',
+      pasos: ['Mantén el cuerpo recto como una tabla, con la cadera firme.', 'Baja el pecho hacia el suelo doblando los codos.', 'Empuja para subir con control.', 'Cuando puedas hacer 3×12 en flexiones tradicionales con muy buena técnica, empieza con series cortas de declinadas.'],
+      respira: 'Toma aire al bajar. Suelta el aire al empujar.',
+      errores: ['Elegir una superficie inestable.', 'Dejar caer la cadera o bajar solo la cabeza.'],
+      facil: 'Usa una superficie más baja para los pies o espera a dominar las flexiones tradicionales.'
     }
   };
 
-  var ROUTINES = {
-    1: { focus: 'Pecho y tríceps', exercises: [
-      { name: 'Flexiones normales', unit: 'reps', base: 8, step: 1, max: 12, desde: '2026-12-21',
-        que: 'Pecho, hombros y tríceps.',
-        ponte: 'Boca abajo, manos en el suelo a la altura del pecho y un poco más anchas que los hombros. Piernas estiradas, punta de los pies apoyada.',
-        pasos: ['Aprieta el abdomen y mantén el cuerpo recto como una tabla.', 'Baja el pecho doblando los codos cerca del cuerpo.', 'Empuja para volver arriba sin dejar caer la cadera.', 'Repite con control, sin prisa.'],
-        respira: 'Toma aire al bajar. Suelta el aire al empujar hacia arriba.',
-        errores: ['Dejar caer la cadera o levantar el trasero.', 'Abrir mucho los codos hacia los lados.'],
-        facil: 'Apoya las rodillas en el suelo o usa una mesa más alta.' },
-      { name: 'Flexiones inclinadas', unit: 'reps', base: 8, step: 1, max: 12, desde: '2026-12-21',
-        que: 'Pecho y tríceps, con menos peso del cuerpo.',
-        ponte: 'Apoya las manos en el borde de una mesa, una cama o una pared. Da un paso atrás y deja el cuerpo recto.',
-        pasos: ['Manos un poco más anchas que los hombros.', 'Baja el pecho hacia el apoyo doblando los codos.', 'Empuja para volver arriba.', 'Mantén el cuerpo en línea todo el tiempo.'],
-        respira: 'Toma aire al bajar. Suelta el aire al empujar.',
-        errores: ['Doblar la cadera como si te sentaras.', 'Bajar solo la cabeza y no el pecho.'],
-        facil: 'Usa un apoyo más alto. La pared es la versión más fácil.' },
-      { name: 'Fondos en silla', unit: 'reps', base: 8, step: 1, max: 12, desde: '2026-12-21',
-        que: 'Tríceps y hombros.',
-        ponte: 'Siéntate al borde de una silla firme. Manos al lado de la cadera, agarrando el borde. Desliza el trasero hacia afuera.',
-        pasos: ['Estira los brazos para sostener tu peso.', 'Baja el cuerpo doblando los codos hacia atrás.', 'Baja solo hasta donde no sientas dolor.', 'Empuja con las manos para volver a subir.'],
-        respira: 'Toma aire al bajar. Suelta el aire al empujar.',
-        errores: ['Encoger los hombros hacia las orejas.', 'Separar la espalda de la silla hacia adelante.'],
-        facil: 'Dobla más las piernas y no bajes tanto.' },
-      { name: 'Extensión de tríceps contra la pared', unit: 'reps', base: 10, step: 1, max: 15, desde: '2026-12-21',
-        que: 'Tríceps (la parte de atrás del brazo).',
-        ponte: 'De pie frente a la pared, a un paso. Apoya las manos en la pared a la altura de los hombros, con los brazos estirados.',
-        pasos: ['Dobla los codos y acerca el cuerpo hacia la pared.', 'Los codos van pegados al cuerpo y apuntan hacia abajo.', 'Baja hasta donde controles.', 'Empuja con las manos para volver a estirar los brazos.'],
-        respira: 'Toma aire al bajar. Suelta el aire al empujar.',
-        errores: ['Abrir los codos hacia los lados.', 'Arquear la espalda baja.'],
-        facil: 'Da un paso más cerca de la pared para cargar menos peso.' }
-    ] },
-    2: { focus: 'Espalda y bíceps', exercises: [
-      { name: 'Superman', unit: 'reps', base: 8, step: 1, max: 20,
-        que: 'Espalda y glúteos.',
-        ponte: 'Boca abajo en el suelo. Brazos estirados al frente y piernas estiradas.',
-        pasos: ['Levanta a la vez los brazos y las piernas.', 'Mira al suelo para no forzar el cuello.', 'Aprieta la espalda y los glúteos arriba.', 'Baja despacio.'],
-        respira: 'Suelta el aire al subir. Toma aire al bajar.',
-        errores: ['Levantar la cabeza y el cuello.', 'Hacerlo muy rápido.'],
-        facil: 'Levanta solo los brazos, o solo las piernas.' },
-      { name: 'Remo con mochila o botellas', unit: 'reps', base: 8, step: 1, max: 20,
-        que: 'Espalda y bíceps.',
-        ponte: 'Toma una mochila o dos botellas. Inclina el tronco un poco hacia adelante, con la espalda recta y las rodillas suaves.',
-        pasos: ['Deja los brazos colgando hacia el suelo.', 'Tira de los codos hacia atrás, pegados al cuerpo.', 'Aprieta los omóplatos como si juntaras los hombros por detrás.', 'Baja despacio.'],
-        respira: 'Suelta el aire al tirar. Toma aire al bajar.',
-        errores: ['Doblar la espalda como joroba.', 'Usar impulso con la cadera.'],
-        facil: 'Usa menos peso y hazlo sentado en una silla.' },
-      { name: 'Bird-dog', unit: 'reps', base: 8, step: 1, max: 20,
-        que: 'Espalda, abdomen y equilibrio.',
-        ponte: 'En cuatro apoyos: rodillas y manos en el suelo. Manos bajo los hombros y rodillas bajo la cadera.',
-        pasos: ['Estira un brazo al frente y la pierna contraria atrás.', 'Mantén la espalda plana, como una mesa.', 'Aguanta 2 segundos.', 'Vuelve y cambia de lado.'],
-        respira: 'Respira normal durante todo el movimiento.',
-        errores: ['Girar la cadera hacia un lado.', 'Subir la pierna demasiado y arquear la espalda.'],
-        facil: 'Haz solo el brazo y luego solo la pierna.' },
-      { name: 'Reverse snow angels', unit: 'reps', base: 10, step: 1, max: 25,
-        que: 'Espalda alta y hombros.',
-        ponte: 'Boca abajo, brazos estirados al frente y palmas hacia el suelo.',
-        pasos: ['Desliza los brazos hacia los lados, como abriendo un ángel.', 'Sigue hasta llevarlos cerca de la cadera.', 'Mantén los brazos un poco levantados del suelo.', 'Vuelve al frente despacio.'],
-        respira: 'Respira normal, sin aguantar el aire.',
-        errores: ['Despegar mucho el pecho del suelo.', 'Hacerlo rápido y sin control.'],
-        facil: 'Haz un recorrido más corto, sin llegar tan abajo.' },
-      EX.rodillas
-    ] },
-    3: { focus: 'Piernas y glúteos', exercises: [
-      { name: 'Sentadilla a silla', unit: 'reps', base: 10, step: 1, max: 25,
-        que: 'Piernas y glúteos.',
-        ponte: 'De pie delante de una silla. Pies al ancho de los hombros y brazos al frente.',
-        pasos: ['Lleva la cadera hacia atrás, como si fueras a sentarte.', 'Baja hasta tocar apenas la silla.', 'Empuja con los talones para levantarte.', 'Mantén el pecho arriba.'],
-        respira: 'Toma aire al bajar. Suelta el aire al subir.',
-        errores: ['Que las rodillas se metan hacia adentro.', 'Levantar los talones del suelo.'],
-        facil: 'Usa una silla más alta o ayúdate con las manos.' },
-      { name: 'Zancadas', unit: 'reps', base: 8, step: 1, max: 20,
-        que: 'Piernas y glúteos, una pierna a la vez.',
-        ponte: 'De pie, da un paso largo al frente. Mantén el tronco recto.',
-        pasos: ['Baja la rodilla de atrás hacia el suelo.', 'La rodilla de adelante queda sobre el pie.', 'Empuja con la pierna de adelante para volver.', 'Cambia de pierna.'],
-        respira: 'Toma aire al bajar. Suelta el aire al subir.',
-        errores: ['Que la rodilla de adelante pase mucho la punta del pie.', 'Inclinarte hacia adelante.'],
-        facil: 'Apóyate en una pared o silla y baja menos.' },
-      { name: 'Puente de glúteo', unit: 'reps', base: 12, step: 1, max: 25,
-        que: 'Glúteos y parte baja de la espalda.',
-        ponte: 'Boca arriba, rodillas dobladas, pies apoyados al ancho de la cadera y brazos a los lados.',
-        pasos: ['Aprieta los glúteos y sube la cadera.', 'El cuerpo queda en línea de hombros a rodillas.', 'Aguanta 1 segundo arriba.', 'Baja despacio sin soltar del todo.'],
-        respira: 'Suelta el aire al subir. Toma aire al bajar.',
-        errores: ['Arquear la espalda en vez de apretar los glúteos.', 'Subir demasiado alto.'],
-        facil: 'Sube menos y hazlo más lento.' },
-      { name: 'Elevación de talones', unit: 'reps', base: 12, step: 1, max: 30,
-        que: 'Pantorrillas y tobillos.',
-        ponte: 'De pie, pies al ancho de la cadera. Apóyate en una pared si hace falta.',
-        pasos: ['Sube los talones hasta quedar de puntillas.', 'Aprieta arriba 1 segundo.', 'Baja despacio.', 'Mantén el cuerpo recto.'],
-        respira: 'Respira normal, sin aguantar.',
-        errores: ['Botar o hacerlo con rebote.', 'Inclinarte hacia adelante.'],
-        facil: 'Hazlo sentado, con las manos en las rodillas.' },
-      EX.sentadillaSalto
-    ] },
-    4: { focus: 'Hombros y core', exercises: [
-      { name: 'Pike push-up', unit: 'reps', base: 5, step: 1, max: 15, img: 'pike-push-up.jpg', pos: '45% 40%',
-        que: 'Hombros y tríceps.',
-        ponte: 'Desde plancha alta, camina con los pies hacia las manos. La cadera sube y formas una V.',
-        pasos: ['Mantén las piernas casi rectas.', 'Baja la cabeza entre las manos doblando los codos.', 'Empuja para volver arriba.', 'Mantén siempre la cadera arriba.'],
-        respira: 'Toma aire al bajar. Suelta el aire al empujar.',
-        errores: ['Bajar la cadera y quedar en plancha normal.', 'Abrir los codos del todo.'],
-        facil: 'Pon las manos en una silla alta y baja menos.' },
-      { name: 'Elevaciones laterales con botellas', unit: 'reps', base: 10, step: 1, max: 20, img: 'elevaciones-laterales.jpg', pos: '50% 40%',
-        que: 'Hombros, la parte de afuera.',
-        ponte: 'De pie, una botella en cada mano. Brazos a los lados y codos un poco doblados.',
-        pasos: ['Sube los brazos hacia los lados.', 'Llega hasta la altura de los hombros, no más.', 'Baja despacio.', 'Mantén el cuello relajado.'],
-        respira: 'Suelta el aire al subir.',
-        errores: ['Encoger los hombros hacia las orejas.', 'Subir con impulso del cuerpo.'],
-        facil: 'Usa botellas con menos agua o sube solo hasta la mitad.' },
-      { name: 'Plancha lateral', unit: 's', base: 15, step: 5, max: 45, img: 'plancha-lateral.jpg', pos: '26% 100%', zoom: 175,
-        que: 'Abdomen de lado y cadera.',
-        ponte: 'De lado, apóyate en un antebrazo con el codo debajo del hombro. Un pie sobre el otro.',
-        pasos: ['Sube la cadera hasta formar una línea recta.', 'Aprieta el abdomen.', 'Mantén sin dejar caer la cadera.', 'Cambia de lado.'],
-        respira: 'Respira normal y corto.',
-        errores: ['Dejar caer la cadera.', 'Adelantar el hombro de apoyo.'],
-        facil: 'Apoya la rodilla de abajo en el suelo.' },
-      { name: 'Dead bug', unit: 'reps', base: 8, step: 1, max: 20, img: 'dead-bug.jpg', pos: '42% 40%',
-        que: 'Abdomen profundo y coordinación.',
-        ponte: 'Boca arriba, brazos apuntando al techo y rodillas dobladas en el aire, formando 90 grados.',
-        pasos: ['Baja un brazo por encima de la cabeza.', 'A la vez, estira la pierna contraria sin tocar el suelo.', 'Vuelve al centro.', 'Cambia de brazo y pierna.'],
-        respira: 'Suelta el aire al estirar.',
-        errores: ['Arquear la espalda baja.', 'Hacerlo rápido.'],
-        facil: 'Mueve solo los brazos, o solo las piernas.' },
-      EX.jumping
-    ] },
-    5: { focus: 'Full body', exercises: [
-      { name: 'Burpees sin flexión', unit: 'reps', base: 5, step: 1, max: 12,
-        que: 'Todo el cuerpo y el corazón.',
-        ponte: 'De pie, pies al ancho de los hombros.',
-        pasos: ['Agáchate y apoya las manos en el suelo.', 'Lleva los pies atrás a plancha.', 'Trae los pies de vuelta a la agachada.', 'Levántate y salta.'],
-        respira: 'Respira al ritmo del movimiento, sin aguantar.',
-        errores: ['Hundir la espalda en plancha.', 'Aterrizar rígido.'],
-        facil: 'Hazlo sin salto y lleva los pies atrás caminando.' },
-      EX.sentadillaSalto,
-      EX.flexiones,
-      EX.climbers,
-      EX.jumping
-    ] },
-    6: { focus: 'Cardio', exercises: [
-      EX.jumping,
-      EX.rodillas,
-      EX.jumping,
-      EX.climbers,
-      EX.burpees
-    ] }
-  };
+  /* ---------- rutinas A y B ---------- */
+  var ROUTINE_A = { id: 'A', label: 'Rutina A', focus: 'Cuerpo completo', exercises: [
+    EX.flexTrad,
+    EX.goblet,
+    EX.remoUna,
+    EX.pmRumano,
+    EX.plancha
+  ] };
+
+  var ROUTINE_B = { id: 'B', label: 'Rutina B', focus: 'Empuje y brazo', exercises: [
+    EX.pike,
+    EX.bulgara,
+    EX.pressHombros,
+    EX.curlBiceps,
+    EX.plancha
+  ] };
+
+  /* Mapa por día de la semana solo como referencia de la semana A (la alternancia real está en routineForDate). */
+  var ROUTINES = { 1: ROUTINE_A, 2: null, 3: ROUTINE_B, 4: null, 5: ROUTINE_A, 6: null, 7: null };
 
   function trainingEnabled(train) {
     if (!train) return false;
@@ -1908,16 +1871,33 @@
     }
   }
 
+  function isSetKey(k) {
+    return /^\d+-\d+$/.test(k);
+  }
+
   function totalDone(state) {
     var n = 0;
     for (var k in state) {
-      if (state[k]) n++;
+      if (state[k] && isSetKey(k)) n++;
     }
     return n;
   }
 
+  function exKey(ex) { return ex.id || ex.name; }
+
+  function exSets(ex) { return (ex && ex.sets) || 3; }
+
+  function totalSets(routine) {
+    if (!routine) return 0;
+    var n = 0;
+    for (var i = 0; i < routine.exercises.length; i++) n += exSets(routine.exercises[i]);
+    return n;
+  }
+
   function exDone(state, idx) {
-    for (var s = 1; s <= 3; s++) {
+    var r = workoutRoutine();
+    if (!r || !r.exercises[idx]) return false;
+    for (var s = 1; s <= exSets(r.exercises[idx]); s++) {
       if (!state[idx + '-' + s]) return false;
     }
     return true;
@@ -1940,18 +1920,104 @@
     }
   }
 
-  function completedSessionsFor(idx, desde) {
+  /* ---------- calendario de rutinas (A/B por semana, reprogramaciones) ---------- */
+  var PLAN_MIN_DEFAULT = 90;      // minutos mínimos libres para reagendar
+  var PLAN_SWITCH = '2026-12-24'; // desde aquí rige la rutina A/B
+  var WEEK_REF = '2026-12-21';    // lunes de la primera semana A
+  var workoutPlan = {};           // fecha -> { routine, originalDate }
+
+  function dayNumber(dateKey) {
+    var p = String(dateKey).split('-');
+    return Math.floor(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000);
+  }
+
+  function weekdayOf(dateKey) {
+    var p = String(dateKey).split('-');
+    return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay() || 7;
+  }
+
+  function weekParity(dateKey) {
+    var ref = dayNumber(WEEK_REF);
+    var n = dayNumber(dateKey);
+    var dow = (weekdayOf(dateKey) + 6) % 7;
+    var weeks = Math.floor((n - dow - ref) / 7);
+    return ((weeks % 2) + 2) % 2;
+  }
+
+  function defaultRoutineId(dateKey) {
+    if (dateKey < PLAN_SWITCH) return null;
+    var w = weekdayOf(dateKey);
+    if (w !== 1 && w !== 3 && w !== 5) return null;
+    var par = weekParity(dateKey);
+    if (w === 1) return par === 0 ? 'A' : 'B';
+    if (w === 3) return par === 0 ? 'B' : 'A';
+    return par === 0 ? 'A' : 'B';
+  }
+
+  function routineById(id) {
+    return id === 'A' ? ROUTINE_A : id === 'B' ? ROUTINE_B : null;
+  }
+
+  function routineForDate(dateKey) {
+    var plan = workoutPlan[dateKey];
+    if (plan) {
+      if (plan.routine === 'A' || plan.routine === 'B') return routineById(plan.routine);
+      return null;
+    }
+    return routineById(defaultRoutineId(dateKey));
+  }
+
+  function isRestDate(dateKey) {
+    if (dateKey < PLAN_SWITCH) return weekdayOf(dateKey) === 7;
+    return !routineForDate(dateKey);
+  }
+
+  function planLoad() {
+    if (NATIVE && localStore && localStore.getWorkoutPlan) {
+      return localStore.getWorkoutPlan().then(function (p) {
+        workoutPlan = p || {};
+      }).catch(function () {
+        workoutPlan = {};
+      });
+    }
+    try { workoutPlan = JSON.parse(localStorage.getItem('afull-workout-plan') || '{}') || {}; } catch (e) { workoutPlan = {}; }
+    return Promise.resolve();
+  }
+
+  function planSet(dateKey, routine, originalDate) {
+    workoutPlan[dateKey] = { routine: routine, originalDate: originalDate || null };
+    if (NATIVE && localStore && localStore.setWorkoutPlan) {
+      return localStore.setWorkoutPlan(dateKey, routine, originalDate || null).catch(function () {});
+    }
+    try { localStorage.setItem('afull-workout-plan', JSON.stringify(workoutPlan)); } catch (e) {}
+    return Promise.resolve();
+  }
+
+  function completedSessionsForExercise(ex) {
     var count = 0;
+    var key = exKey(ex);
     workoutLogEach(function (dateKey, st) {
       if (dateKey === today()) return;
-      if (desde && dateKey < desde) return;
-      if (st[idx + '-1'] && st[idx + '-2'] && st[idx + '-3']) count++;
+      if (dateKey < PLAN_SWITCH) return;
+      if (ex.desde && dateKey < ex.desde) return;
+      var r = routineForDate(dateKey);
+      if (!r) return;
+      var idx = -1;
+      for (var i = 0; i < r.exercises.length; i++) {
+        if (exKey(r.exercises[i]) === key) { idx = i; break; }
+      }
+      if (idx < 0) return;
+      var sets = exSets(r.exercises[idx]);
+      for (var s = 1; s <= sets; s++) {
+        if (!st[idx + '-' + s]) return;
+      }
+      count++;
     });
     return count;
   }
 
-  function repsFor(ex, idx) {
-    return Math.min(ex.max, ex.base + completedSessionsFor(idx, ex.desde) * ex.step);
+  function repsFor(ex) {
+    return Math.min(ex.max, ex.base + completedSessionsForExercise(ex) * ex.step);
   }
 
   function fmtTime(sec) {
@@ -1960,32 +2026,21 @@
     return m + ':' + (s < 10 ? '0' : '') + s;
   }
 
-  function setLabel(ex, idx) {
-    var n = repsFor(ex, idx);
+  function setLabel(ex) {
+    var n = repsFor(ex);
     return ex.unit === 's' ? fmtTime(n) : n + ' reps';
   }
 
   function workoutRoutine() {
-    var d = new Date();
-    var day = d.getDay() === 0 ? 7 : d.getDay();
-    return ROUTINES[day] || null;
-  }
-
-  function routineSets(day) {
-    var r = ROUTINES[day];
-    return r ? r.exercises.length * 3 : 15;
+    return routineForDate(today());
   }
 
   function workoutSets() {
-    var r = workoutRoutine();
-    return r ? r.exercises.length * 3 : 15;
+    return totalSets(workoutRoutine());
   }
 
   function workoutDayOf(dateKey) {
-    var p = String(dateKey).split('-');
-    var d = new Date(+p[0], +p[1] - 1, +p[2]);
-    var day = d.getDay();
-    return day === 0 ? 7 : day;
+    return weekdayOf(dateKey);
   }
 
   var restId = null;
@@ -2183,7 +2238,7 @@
 
     document.getElementById('rest-step').textContent = (workoutIdx + 1) + ' / ' + routine.exercises.length;
     document.getElementById('rest-name').textContent = ex.name;
-    document.getElementById('rest-meta').textContent = '3 × ' + setLabel(ex, workoutIdx);
+    document.getElementById('rest-meta').textContent = exSets(ex) + ' × ' + setLabel(ex, workoutIdx);
 
     var thumb = document.getElementById('rest-thumb');
     if (ex.img) {
@@ -2215,7 +2270,7 @@
     restLeft = restTotal;
     restLong = !!long;
     el.classList.toggle('long', restLong);
-    if (restLong) renderRestNext();
+    renderRestNext();
     el.classList.remove('enter');
     el.hidden = false;
     void el.offsetWidth;
@@ -2279,9 +2334,11 @@
 
   function workoutDoneOn(dateKey) {
     var st = workoutLogGet(dateKey);
-    var n = 0;
-    for (var k in st) if (st[k]) n++;
-    return n >= routineSets(workoutDayOf(dateKey));
+    var n = totalDone(st);
+    if (dateKey < PLAN_SWITCH) return n >= 12;
+    var r = routineForDate(dateKey);
+    if (!r) return false;
+    return n >= totalSets(r);
   }
 
   function shiftDate(d, days) {
@@ -2304,9 +2361,8 @@
       var d = shiftDate(monday, i);
       var key = dayKey(d);
       var isFuture = key > todayKey;
-      var dow = d.getDay();
-      var done = !isFuture && workoutDoneOn(key);
-      var rest = dow === 0;
+      var rest = isRestDate(key);
+      var done = !isFuture && !rest && workoutDoneOn(key);
       var cell = document.createElement('div');
       cell.className = 'streak-day'
         + (done ? ' done' : '')
@@ -2326,7 +2382,7 @@
     var cur = new Date();
     if (!workoutDoneOn(dayKey(cur))) cur = shiftDate(cur, -1);
     for (var guard = 0; guard < 90; guard++) {
-      if (cur.getDay() === 0) { cur = shiftDate(cur, -1); continue; }
+      if (isRestDate(dayKey(cur))) { cur = shiftDate(cur, -1); continue; }
       if (!workoutDoneOn(dayKey(cur))) break;
       streak++;
       cur = shiftDate(cur, -1);
@@ -2338,7 +2394,13 @@
     var key = idx + '-' + s;
     var st = loadWorkoutState();
     if (st[key]) return;
+    var routine = workoutRoutine();
+    var ex = routine && routine.exercises[idx];
     st[key] = true;
+    if (ex && ex.unit === 'reps') {
+      var rk = 'r-' + exKey(ex) + '-' + s;
+      if (st[rk] == null) st[rk] = repsFor(ex);
+    }
     saveWorkoutState(st);
     stopExTimer();
     pendingMark = { idx: idx, s: s };
@@ -2348,11 +2410,11 @@
       setTimeout(showFinish, 340);
       return;
     }
-    if (s < 3) {
+    if (s < exSets(ex)) {
       if (restDelayTimer) clearTimeout(restDelayTimer);
       restDelayTimer = setTimeout(function () {
         restDelayTimer = null;
-        startRest(60, false);
+        startRest(90, false);
       }, 240);
     }
   }
@@ -2452,7 +2514,10 @@
     var d = new Date();
     var day = d.getDay() === 0 ? 7 : d.getDay();
     var ex = routine.exercises[workoutIdx];
+    var nSets = exSets(ex);
     var state = loadWorkoutState();
+    var exId = exKey(ex);
+    var repsTarget = repsFor(ex, workoutIdx);
 
     var dayEl = document.getElementById('wk-day');
     dayEl.innerHTML = '';
@@ -2461,13 +2526,50 @@
     var dayDot = document.createElement('i');
     dayEl.appendChild(dayB);
     dayEl.appendChild(dayDot);
-    dayEl.appendChild(document.createTextNode(routine.focus));
+    dayEl.appendChild(document.createTextNode(routine.label + ' · ' + routine.focus));
     document.getElementById('wk-step').textContent = 'EJERCICIO ' + (workoutIdx + 1) + ' / ' + routine.exercises.length;
     document.getElementById('wk-name').textContent = ex.name;
 
     setHero(ex.img, ex.pos, ex.zoom);
-    document.getElementById('wk-metric').textContent = '3 × ' + (ex.unit === 's' ? fmtTime(repsFor(ex, workoutIdx)) : repsFor(ex, workoutIdx));
-    document.getElementById('wk-metric-sub').textContent = ex.unit === 's' ? 'tiempo por serie' : 'repeticiones por serie';
+    document.getElementById('wk-metric').textContent = nSets + ' × ' + (ex.unit === 's' ? fmtTime(repsTarget) : repsTarget);
+    document.getElementById('wk-metric-sub').textContent = ex.unit === 's' ? 'tiempo por serie' : (ex.porLado ? 'repeticiones por lado' : 'repeticiones por serie');
+
+    /* registro de peso (kg) del ejercicio */
+    var logBox = document.getElementById('wk-log');
+    if (logBox) {
+      logBox.innerHTML = '';
+      if (ex.peso || ex.porLado) {
+        logBox.hidden = false;
+        if (ex.peso) {
+          var lab = document.createElement('label');
+          lab.textContent = 'Peso (kg)';
+          var inp = document.createElement('input');
+          inp.type = 'number';
+          inp.step = '0.5';
+          inp.min = '0';
+          inp.inputMode = 'decimal';
+          inp.id = 'wk-peso';
+          inp.value = state['w-' + exId] != null ? state['w-' + exId] : '';
+          inp.addEventListener('change', function () {
+            var st = loadWorkoutState();
+            var v = parseFloat(inp.value);
+            if (isNaN(v) || v < 0) { delete st['w-' + exId]; inp.value = ''; }
+            else { st['w-' + exId] = v; }
+            saveWorkoutState(st);
+          });
+          lab.appendChild(inp);
+          logBox.appendChild(lab);
+        }
+        if (ex.porLado) {
+          var side = document.createElement('span');
+          side.className = 'wk-log-side';
+          side.textContent = 'por lado';
+          logBox.appendChild(side);
+        }
+      } else {
+        logBox.hidden = true;
+      }
+    }
 
     var segs = document.getElementById('wk-segs');
     segs.innerHTML = '';
@@ -2484,13 +2586,13 @@
     });
 
     var firstPending = 0;
-    for (var q = 1; q <= 3; q++) {
+    for (var q = 1; q <= nSets; q++) {
       if (!state[workoutIdx + '-' + q]) { firstPending = q; break; }
     }
 
     var list = document.getElementById('wk-sets');
     list.innerHTML = '';
-    for (var s = 1; s <= 3; s++) {
+    for (var s = 1; s <= nSets; s++) {
       (function (s) {
         var key = workoutIdx + '-' + s;
         var done = !!state[key];
@@ -2520,6 +2622,25 @@
           toggleSet(workoutIdx, s);
         });
         row.appendChild(main);
+
+        if (ex.unit === 'reps') {
+          var repsInp = document.createElement('input');
+          repsInp.type = 'number';
+          repsInp.min = '1';
+          repsInp.inputMode = 'numeric';
+          repsInp.className = 'wk-set-reps';
+          repsInp.setAttribute('aria-label', 'Repeticiones de la serie ' + s);
+          var rk = 'r-' + exId + '-' + s;
+          repsInp.value = state[rk] != null ? state[rk] : repsTarget;
+          repsInp.addEventListener('change', function () {
+            var st = loadWorkoutState();
+            var v = parseInt(repsInp.value, 10);
+            if (isNaN(v) || v < 1) { delete st[rk]; repsInp.value = repsTarget; }
+            else { st[rk] = v; }
+            saveWorkoutState(st);
+          });
+          row.appendChild(repsInp);
+        }
 
         if (ex.unit === 's' && !done) {
           var play = document.createElement('button');
@@ -2717,6 +2838,8 @@
     el.hidden = false;
 
     countUp(document.getElementById('wk-finish-sets'), total, 700, 320);
+    var finishTotal = document.getElementById('wk-finish-total');
+    if (finishTotal) finishTotal.textContent = String(workoutSets());
     countUp(document.getElementById('wk-finish-streak'), streakNum, 700, 380);
     var rachaLabel = document.getElementById('wk-finish-racha-label');
     if (rachaLabel) rachaLabel.textContent = streakNum === 1 ? 'día' : 'días';
@@ -2769,10 +2892,115 @@
     }
   }
 
+  /* ---------- reagendar ("No puedo hoy") ---------- */
+  var reagendando = false;
+
+  function planMinMinutes() {
+    var raw = null;
+    try { raw = localStorage.getItem('afull-plan-min'); } catch (e) {}
+    if (raw === null || raw === '') return PLAN_MIN_DEFAULT;
+    var v = Number(raw);
+    if (!isFinite(v) || v <= 0) return PLAN_MIN_DEFAULT;
+    return Math.round(v);
+  }
+
+  function parseDayKey(dateKey) {
+    var p = String(dateKey).split('-');
+    return new Date(+p[0], +p[1] - 1, +p[2]);
+  }
+
+  function agendaBlocksFor(dateKey) {
+    var out = [];
+    for (var w = 0; w < weekAgenda.length; w++) {
+      if (weekAgenda[w].date !== dateKey) continue;
+      var items = weekAgenda[w].items || [];
+      for (var i = 0; i < items.length; i++) {
+        var it = items[i];
+        if (!it.start) continue;
+        var st = minutesOfDay(it.start);
+        var en = it.end ? minutesOfDay(it.end) : st + 30;
+        if (en <= st) en = st + 30;
+        out.push({ start: st, end: en, title: it.title || '' });
+      }
+    }
+    return out;
+  }
+
+  function puedeReagendarA(dateKey, minMin) {
+    if (routineForDate(dateKey)) return false;
+    if (workoutDoneOn(dateKey)) return false;
+    var hoy = today();
+    var prev = dayKey(shiftDate(parseDayKey(dateKey), -1));
+    var next = dayKey(shiftDate(parseDayKey(dateKey), 1));
+    if (prev !== hoy && routineForDate(prev)) return false;
+    if (routineForDate(next)) return false;
+    var blocks = agendaBlocksFor(dateKey);
+    var i;
+    for (i = 0; i < blocks.length; i++) {
+      if (/trabajo/i.test(blocks[i].title)) return false;
+    }
+    var winStart = 9 * 60;
+    var winEnd = 21 * 60;
+    for (i = 0; i < blocks.length; i++) {
+      if (/dormir/i.test(blocks[i].title)) winEnd = Math.min(winEnd, blocks[i].start - 60);
+    }
+    if (winEnd - winStart < minMin) return false;
+    var ocupados = [];
+    for (i = 0; i < blocks.length; i++) {
+      if (/dormir/i.test(blocks[i].title)) continue;
+      ocupados.push(blocks[i]);
+    }
+    ocupados.sort(function (a, b) { return a.start - b.start; });
+    var cur = winStart;
+    for (i = 0; i < ocupados.length; i++) {
+      var b = ocupados[i];
+      if (b.start - cur >= minMin) return true;
+      if (b.end > cur) cur = b.end;
+      if (cur > winEnd) break;
+    }
+    return (winEnd - cur) >= minMin;
+  }
+
+  async function reagendarHoy() {
+    if (reagendando) return;
+    var hoy = today();
+    var r = routineForDate(hoy);
+    if (!r) { toast('Hoy no hay rutina que mover'); return; }
+    var st = loadWorkoutState();
+    if (totalDone(st) >= totalSets(r)) { toast('Ya completaste el entrenamiento de hoy'); return; }
+    var rid = r.id;
+    var orig = (workoutPlan[hoy] && workoutPlan[hoy].originalDate) || hoy;
+    var minMin = planMinMinutes();
+    var cands = [];
+    for (var w = 0; w < weekAgenda.length; w++) {
+      if (weekAgenda[w].date > hoy) cands.push(weekAgenda[w].date);
+    }
+    cands.sort();
+    var target = null;
+    for (var i = 0; i < cands.length; i++) {
+      if (puedeReagendarA(cands[i], minMin)) { target = cands[i]; break; }
+    }
+    if (!target) {
+      toast('No hay hueco de ' + minMin + ' min esta semana; queda pendiente');
+      return;
+    }
+    reagendando = true;
+    try {
+      await planSet(hoy, 'REST', null);
+      await planSet(target, rid, orig);
+      renderTake();
+      renderStreak();
+      showView('gym');
+      var dd = parseDayKey(target);
+      var names = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+      toast('Rutina ' + rid + ' movida al ' + names[dd.getDay()] + ' ' + dd.getDate());
+    } catch (e) {
+      toast('No se pudo reagendar');
+    }
+    reagendando = false;
+  }
+
   function openWorkout(force) {
-    var train = trainingOf(agenda);
-    if (!train) return;
-    if (!force && !trainingEnabled(train)) return;
     var routine = workoutRoutine();
     if (!routine) return;
     var badge = document.getElementById('workout-test');
@@ -3007,8 +3235,8 @@
     var time = document.getElementById('train-panel-time');
     var title = document.getElementById('train-panel-title');
     if (!panel || !tag || !time || !title) return;
-    var train = trainingOf(agenda);
-    if (!train) {
+    var routine = routineForDate(today());
+    if (!routine) {
       panel.classList.add('rest');
       panel.classList.remove('locked');
       tag.textContent = 'DESCANSO';
@@ -3016,20 +3244,11 @@
       time.textContent = '';
       return;
     }
-    if (!trainingEnabled(train)) {
-      panel.classList.add('locked');
-      panel.classList.remove('rest');
-      tag.textContent = 'INACTIVO';
-      title.textContent = 'Entrenamiento inactivo';
-      time.textContent = train.start;
-      return;
-    }
     panel.classList.remove('rest', 'locked');
     tag.textContent = 'ENTRENO';
-    var now = new Date();
-    var nowMin = now.getHours() * 60 + now.getMinutes();
-    title.textContent = minutesOfDay(train.start) >= nowMin ? 'Hoy toca entrenar' : 'Entreno de hoy';
-    time.textContent = train.start;
+    var doneToday = totalDone(loadWorkoutState()) >= totalSets(routine);
+    title.textContent = doneToday ? 'Entreno completado' : 'Hoy toca entrenar';
+    time.textContent = routine.id;
   }
 
   function renderTake() {
@@ -3117,6 +3336,7 @@
     try {
       if (!NATIVE) state = await api('GET', '/api/state');
       await hydrateWorkoutLogs();
+      await planLoad();
       await loadAgenda();
     } catch (e) {
       toast('No se pudo cargar la base de datos');
@@ -3173,6 +3393,10 @@
     if (workoutBack) {
       workoutBack.addEventListener('click', function () { showView('gym'); });
     }
+    var wkReagendar = document.getElementById('wk-reagendar');
+    if (wkReagendar) {
+      wkReagendar.addEventListener('click', reagendarHoy);
+    }
     var wkNext = document.getElementById('wk-next');
     if (wkNext) {
       wkNext.addEventListener('click', function () {
@@ -3208,12 +3432,14 @@
       wkFinishClose.addEventListener('click', function () {
         document.getElementById('wk-finish').hidden = true;
         showView('gym');
+        renderTake();
+        renderStreak();
       });
     }
     var restPlus = document.getElementById('rest-plus');
     if (restPlus) {
       restPlus.addEventListener('click', function () {
-        if (restLeft > 0) { restLeft += 15; restTotal += 15; restRender(); }
+        if (restLeft > 0) { restLeft += 30; restTotal += 30; restRender(); }
       });
     }
     var restCard = document.getElementById('rest-next-card');

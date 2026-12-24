@@ -23,6 +23,7 @@ function conn() {
       await db.execute('CREATE TABLE IF NOT EXISTS agenda_overrides (id TEXT PRIMARY KEY, date TEXT NOT NULL, start TEXT NOT NULL, end TEXT, title TEXT NOT NULL, note TEXT)');
       await db.execute('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)');
       await db.execute('CREATE TABLE IF NOT EXISTS workout_logs (date TEXT PRIMARY KEY, state TEXT NOT NULL)');
+      await db.execute('CREATE TABLE IF NOT EXISTS workout_plan (date TEXT PRIMARY KEY, routine TEXT NOT NULL, original_date TEXT, created TEXT NOT NULL)');
       await db.execute('CREATE TABLE IF NOT EXISTS temas (id TEXT PRIMARY KEY, titulo TEXT NOT NULL, materia TEXT NOT NULL, prioridad INTEGER NOT NULL DEFAULT 2, link TEXT, notas TEXT, nivel INTEGER NOT NULL DEFAULT 0, proximo TEXT, ultima TEXT, creado TEXT NOT NULL, orden INTEGER NOT NULL DEFAULT 0)');
       await db.execute('CREATE TABLE IF NOT EXISTS estudio_logs (id TEXT PRIMARY KEY, tema_id TEXT NOT NULL, titulo TEXT, materia TEXT, fecha TEXT NOT NULL, minutos INTEGER NOT NULL, resultado TEXT NOT NULL, nota TEXT)');
       try { await db.execute('ALTER TABLE temas ADD COLUMN orden INTEGER NOT NULL DEFAULT 0'); } catch (e) {}
@@ -116,6 +117,25 @@ function sumarDias(fecha, dias) {
   const d = new Date(+p[0], +p[1] - 1, +p[2]);
   d.setDate(d.getDate() + dias);
   return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+
+/* Plan de entrenamiento (reprogramaciones): fecha -> { routine, originalDate }. */
+async function getWorkoutPlan() {
+  const db = await conn();
+  const res = await db.query('SELECT date, routine, original_date FROM workout_plan');
+  const out = {};
+  (res.values || []).forEach((r) => {
+    out[r.date] = { routine: r.routine, originalDate: r.original_date || null };
+  });
+  return out;
+}
+
+async function setWorkoutPlan(date, routine, originalDate) {
+  const db = await conn();
+  await db.run(
+    'INSERT OR REPLACE INTO workout_plan(date, routine, original_date, created) VALUES(?,?,?,?)',
+    [String(date), String(routine), originalDate ? String(originalDate) : null, new Date().toISOString()]
+  );
 }
 
 async function getTemas() {
@@ -259,6 +279,8 @@ window.AFullStore = {
   setAgenda,
   getWorkoutLogs,
   setWorkoutLog,
+  getWorkoutPlan,
+  setWorkoutPlan,
   getTemas,
   addTema,
   addTemas,
