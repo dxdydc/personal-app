@@ -2526,7 +2526,7 @@
     var dayDot = document.createElement('i');
     dayEl.appendChild(dayB);
     dayEl.appendChild(dayDot);
-    dayEl.appendChild(document.createTextNode(routine.label + ' · ' + routine.focus));
+    dayEl.appendChild(document.createTextNode(routine.label));
     document.getElementById('wk-step').textContent = 'EJERCICIO ' + (workoutIdx + 1) + ' / ' + routine.exercises.length;
     document.getElementById('wk-name').textContent = ex.name;
 
