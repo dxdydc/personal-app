@@ -2453,7 +2453,7 @@
       if (restDelayTimer) clearTimeout(restDelayTimer);
       restDelayTimer = setTimeout(function () {
         restDelayTimer = null;
-        startRest(90, false);
+        startRest(60, false);
       }, 240);
     }
   }
