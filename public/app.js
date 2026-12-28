@@ -1658,8 +1658,8 @@
       facil: 'Sin salto: levántate rápido de una silla.'
     },
     flexiones: {
-      name: 'Flexiones', unit: 'reps', base: 5, step: 1, max: 20,
-      que: 'Pecho, hombros y la parte de atrás de los brazos (tríceps).',
+      id: 'flexiones', name: 'Flexiones', unit: 'reps', base: 8, step: 1, max: 10, sets: 3, desde: '2026-12-28',
+      que: 'Pecho, hombros y tríceps. Es el empuje básico con tu peso corporal.',
       ponte: 'Boca abajo. Manos en el suelo a la altura del pecho, un poco más anchas que los hombros. Estira las piernas y apoya las puntas de los pies.',
       pasos: ['Aprieta el abdomen y mantén el cuerpo recto, como una tabla.', 'Baja el pecho doblando los codos, cerca del cuerpo.', 'Cuando el pecho quede a un puño del suelo, empuja para subir.', 'Repite sin dejar caer la cadera.'],
       respira: 'Toma aire al bajar. Suelta el aire al empujar hacia arriba.',
@@ -1767,6 +1767,33 @@
       errores: ['Balancear el cuerpo para subir el peso.', 'Abrir los codos hacia los lados.'],
       facil: 'Usa mancuernas más ligeras y sube solo hasta la mitad.'
     },
+    pressPecho: {
+      id: 'press-pecho', name: 'Press de pecho con mancuernas', unit: 'reps', base: 8, step: 1, max: 10, sets: 3, peso: true, desde: '2026-12-28',
+      que: 'Pecho, hombros y tríceps.',
+      ponte: 'Tumbado boca arriba en el suelo, un banco o una cama firme. Una mancuerna en cada mano a la altura del pecho, codos hacia afuera y un poco por debajo de la línea del pecho.',
+      pasos: ['Empuja las mancuernas hacia arriba hasta estirar los brazos, sin chocarlas.', 'Baja despacio hasta que los codos queden cerca del suelo o del banco.', 'Mantén los codos a unos 45 grados del torso, no en cruz.', 'Aprieta el pecho al empujar.'],
+      respira: 'Toma aire al bajar. Suelta el aire al empujar hacia arriba.',
+      errores: ['Rebotar con los codos contra el suelo.', 'Abrir los codos a 90 grados.'],
+      facil: 'Usa mancuernas más ligeras o baja solo hasta la mitad.'
+    },
+    extTriceps: {
+      id: 'ext-triceps', name: 'Extensión de tríceps (atrás de la cabeza)', unit: 'reps', base: 15, step: 1, max: 15, sets: 3, peso: true, desde: '2026-12-28',
+      que: 'Tríceps (la parte de atrás del brazo).',
+      ponte: 'De pie o sentado con la espalda recta. Sostén una mancuerna con ambas manos por encima de la cabeza, con los brazos estirados.',
+      pasos: ['Baja la mancuerna por detrás de la cabeza doblando los codos.', 'Los codos apuntan al frente y se quedan quietos, cerca de la cabeza.', 'Baja hasta donde puedas sin sentir dolor.', 'Estira los brazos para volver arriba.'],
+      respira: 'Toma aire al bajar. Suelta el aire al estirar los brazos.',
+      errores: ['Abrir los codos hacia los lados.', 'Arquear la espalda baja.'],
+      facil: 'Hazlo sentado con respaldo o con una mancuerna más ligera.'
+    },
+    pressFrances: {
+      id: 'press-frances', name: 'Press francés', unit: 'reps', base: 8, step: 1, max: 12, sets: 3, peso: true, desde: '2026-12-28',
+      que: 'Tríceps, acostado.',
+      ponte: 'Tumbado boca arriba en el suelo o en un banco. Sostén una mancuerna en cada mano por encima del pecho, brazos estirados y palmas mirándose.',
+      pasos: ['Baja las mancuernas hacia la frente o detrás de la cabeza doblando los codos.', 'Mantén los codos fijos apuntando hacia arriba y cerca de la cabeza.', 'Baja con control hasta donde sientas el estiramiento.', 'Estira los brazos para volver arriba.'],
+      respira: 'Toma aire al bajar. Suelta el aire al estirar los brazos.',
+      errores: ['Mover los codos hacia adelante y hacia atrás.', 'Abrir los codos hacia los lados.'],
+      facil: 'Usa mancuernas más ligeras o hazlo con una sola mancuerna y ambas manos.'
+    },
     flexDeclinadas: {
       id: 'flex-declinadas', name: 'Flexiones declinadas', unit: 'reps', base: 6, step: 1, max: 12, sets: 3, desde: '2026-12-24',
       que: 'Pecho y hombros. Progresión futura: no entra en la rutina hasta que domines las flexiones tradicionales.',
@@ -1795,8 +1822,16 @@
     EX.plancha
   ] };
 
-  /* Mapa por día de la semana solo como referencia de la semana A (la alternancia real está en routineForDate). */
-  var ROUTINES = { 1: ROUTINE_A, 2: null, 3: ROUTINE_B, 4: null, 5: ROUTINE_A, 6: null, 7: null };
+  /* Lunes fijo: PUSH. Se aplica a todos los lunes desde PLAN_SWITCH. */
+  var ROUTINE_PUSH = { id: 'PUSH', label: 'Lunes - PUSH', focus: 'Pecho y tríceps', exercises: [
+    EX.flexiones,
+    EX.pressPecho,
+    EX.extTriceps,
+    EX.pressFrances
+  ] };
+
+  /* Miércoles y viernes mantienen la alternancia A/B. Mapa de referencia. */
+  var ROUTINES = { 1: ROUTINE_PUSH, 2: null, 3: ROUTINE_B, 4: null, 5: ROUTINE_A, 6: null, 7: null };
 
   function trainingEnabled(train) {
     if (!train) return false;
@@ -1955,15 +1990,19 @@
   }
 
   function routineById(id) {
-    return id === 'A' ? ROUTINE_A : id === 'B' ? ROUTINE_B : null;
+    if (id === 'A') return ROUTINE_A;
+    if (id === 'B') return ROUTINE_B;
+    if (id === 'PUSH') return ROUTINE_PUSH;
+    return null;
   }
 
   function routineForDate(dateKey) {
     var plan = workoutPlan[dateKey];
     if (plan) {
-      if (plan.routine === 'A' || plan.routine === 'B') return routineById(plan.routine);
+      if (plan.routine === 'A' || plan.routine === 'B' || plan.routine === 'PUSH') return routineById(plan.routine);
       return null;
     }
+    if (dateKey >= PLAN_SWITCH && weekdayOf(dateKey) === 1) return ROUTINE_PUSH;
     return routineById(defaultRoutineId(dateKey));
   }
 
@@ -2526,7 +2565,13 @@
     var dayDot = document.createElement('i');
     dayEl.appendChild(dayB);
     dayEl.appendChild(dayDot);
-    dayEl.appendChild(document.createTextNode(routine.label));
+    var dayLabel = routine.label;
+    var dayName = names[day - 1];
+    if (dayLabel.toLowerCase().indexOf(dayName.toLowerCase()) === 0) {
+      dayLabel = dayLabel.slice(dayName.length).replace(/^[\s\-–—·:]+/, '');
+      if (!dayLabel) dayLabel = routine.label;
+    }
+    dayEl.appendChild(document.createTextNode(dayLabel));
     document.getElementById('wk-step').textContent = 'EJERCICIO ' + (workoutIdx + 1) + ' / ' + routine.exercises.length;
     document.getElementById('wk-name').textContent = ex.name;
 
