@@ -1794,6 +1794,33 @@
       errores: ['Mover los codos hacia adelante y hacia atrás.', 'Abrir los codos hacia los lados.'],
       facil: 'Usa mancuernas más ligeras o hazlo con una sola mancuerna y ambas manos.'
     },
+    remoInclinado: {
+      id: 'remo-inclinado', name: 'Remo inclinado doble', unit: 'reps', base: 8, step: 1, max: 12, sets: 3, peso: true, desde: '2026-12-29',
+      que: 'Espalda alta, romboides y trapecio.',
+      ponte: 'De pie, pies al ancho de la cadera, rodillas ligeramente dobladas. Inclina el tronco hacia adelante unos 45 grados con la espalda recta. Una mancuerna en cada mano colgando hacia el suelo.',
+      pasos: ['Tira de las mancuernas hacia la cadera llevando los codos hacia atrás.', 'Aprieta los omóplatos arriba un segundo.', 'Baja despacio hasta estirar los brazos.', 'Mantén la espalda recta y el abdomen apretado todo el tiempo.'],
+      respira: 'Suelta el aire al tirar. Toma aire al bajar.',
+      errores: ['Redondear la espalda.', 'Balancear el tronco para impulsar el peso.'],
+      facil: 'Usa mancuernas más ligeras o apoya una rodilla en una silla.'
+    },
+    curlAlterno: {
+      id: 'curl-alterno', name: 'Curl de bíceps alterno', unit: 'reps', base: 8, step: 1, max: 12, sets: 3, peso: true, porLado: true, desde: '2026-12-29',
+      que: 'Bíceps braquial, un brazo a la vez.',
+      ponte: 'De pie, una mancuerna en cada mano con los brazos estirados a los lados, palmas al frente.',
+      pasos: ['Sube una mancuerna doblando el codo, sin mover el brazo hacia adelante.', 'Aprieta el bíceps arriba un segundo.', 'Baja despacio y luego sube la otra.', 'Mantén los codos pegados al torso.'],
+      respira: 'Suelta el aire al subir. Toma aire al bajar.',
+      errores: ['Balancear el cuerpo.', 'Abrir los codos hacia los lados.'],
+      facil: 'Usa mancuernas más ligeras y sube solo hasta la mitad.'
+    },
+    curlMartillo: {
+      id: 'curl-martillo', name: 'Curl martillo', unit: 'reps', base: 10, step: 1, max: 15, sets: 3, peso: true, desde: '2026-12-29',
+      que: 'Braquiorradial, bíceps y antebrazo.',
+      ponte: 'De pie, una mancuerna en cada mano con los brazos estirados a los lados y las palmas mirándose (como si sostuvieras un martillo).',
+      pasos: ['Sube las mancuernas doblando los codos, manteniendo las palmas mirándose.', 'Aprieta arriba un segundo.', 'Baja despacio hasta estirar los brazos.', 'No muevas los codos hacia adelante.'],
+      respira: 'Suelta el aire al subir. Toma aire al bajar.',
+      errores: ['Balancear el cuerpo para subir el peso.', 'Girar las muñecas.'],
+      facil: 'Usa mancuernas más ligeras y sube solo hasta la mitad.'
+    },
     flexDeclinadas: {
       id: 'flex-declinadas', name: 'Flexiones declinadas', unit: 'reps', base: 6, step: 1, max: 12, sets: 3, desde: '2026-12-24',
       que: 'Pecho y hombros. Progresión futura: no entra en la rutina hasta que domines las flexiones tradicionales.',
@@ -1830,8 +1857,16 @@
     EX.pressFrances
   ] };
 
+  /* Martes fijo: PULL. Se aplica a todos los martes desde PLAN_SWITCH. */
+  var ROUTINE_PULL = { id: 'PULL', label: 'Martes - PULL', focus: 'Espalda y bíceps', exercises: [
+    EX.remoUna,
+    EX.remoInclinado,
+    EX.curlAlterno,
+    EX.curlMartillo
+  ] };
+
   /* Miércoles y viernes mantienen la alternancia A/B. Mapa de referencia. */
-  var ROUTINES = { 1: ROUTINE_PUSH, 2: null, 3: ROUTINE_B, 4: null, 5: ROUTINE_A, 6: null, 7: null };
+  var ROUTINES = { 1: ROUTINE_PUSH, 2: ROUTINE_PULL, 3: ROUTINE_B, 4: null, 5: ROUTINE_A, 6: null, 7: null };
 
   function trainingEnabled(train) {
     if (!train) return false;
@@ -1993,16 +2028,18 @@
     if (id === 'A') return ROUTINE_A;
     if (id === 'B') return ROUTINE_B;
     if (id === 'PUSH') return ROUTINE_PUSH;
+    if (id === 'PULL') return ROUTINE_PULL;
     return null;
   }
 
   function routineForDate(dateKey) {
     var plan = workoutPlan[dateKey];
     if (plan) {
-      if (plan.routine === 'A' || plan.routine === 'B' || plan.routine === 'PUSH') return routineById(plan.routine);
+      if (plan.routine === 'A' || plan.routine === 'B' || plan.routine === 'PUSH' || plan.routine === 'PULL') return routineById(plan.routine);
       return null;
     }
     if (dateKey >= PLAN_SWITCH && weekdayOf(dateKey) === 1) return ROUTINE_PUSH;
+    if (dateKey >= PLAN_SWITCH && weekdayOf(dateKey) === 2) return ROUTINE_PULL;
     return routineById(defaultRoutineId(dateKey));
   }
 
