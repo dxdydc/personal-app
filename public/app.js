@@ -1821,6 +1821,33 @@
       errores: ['Balancear el cuerpo para subir el peso.', 'Girar las muñecas.'],
       facil: 'Usa mancuernas más ligeras y sube solo hasta la mitad.'
     },
+    sentadilla: {
+      id: 'sentadilla', name: 'Sentadilla', unit: 'reps', base: 8, step: 1, max: 12, sets: 3, peso: true, desde: '2026-12-30',
+      que: 'Cuádriceps y glúteos.',
+      ponte: 'De pie, pies al ancho de los hombros y puntas ligeramente hacia afuera. Si usas mancuernas, sostén una en cada mano a los lados o una al pecho; también puedes hacerla solo con tu peso.',
+      pasos: ['Lleva la cadera hacia atrás y hacia abajo, como si te sentaras en una silla.', 'Baja hasta que el muslo quede cerca de paralelo al suelo.', 'Empuja con los talones para subir, apretando los glúteos.', 'Mantén el pecho arriba y las rodillas alineadas con los pies.'],
+      respira: 'Toma aire al bajar. Suelta el aire al subir.',
+      errores: ['Que las rodillas se metan hacia adentro.', 'Levantar los talones o redondear la espalda.'],
+      facil: 'Baja solo hasta la mitad o hazla solo con el peso del cuerpo.'
+    },
+    pressMilitar: {
+      id: 'press-militar', name: 'Press militar de pie', unit: 'reps', base: 8, step: 1, max: 12, sets: 3, peso: true, desde: '2026-12-30',
+      que: 'Deltoides (base del hombro) y tríceps.',
+      ponte: 'De pie, pies al ancho de la cadera y abdomen apretado. Una mancuerna en cada mano a la altura de los hombros, palmas al frente y codos abajo.',
+      pasos: ['Empuja las mancuernas hacia arriba hasta estirar los brazos.', 'Sin bloquear del todo los codos, baja despacio hasta la altura de los hombros.', 'Mantén el abdomen apretado y la espalda recta.', 'No arquees la espalda baja al empujar.'],
+      respira: 'Suelta el aire al empujar. Toma aire al bajar.',
+      errores: ['Arquear la espalda baja.', 'Empujar con impulso desde las piernas.'],
+      facil: 'Usa mancuernas más ligeras o hazlo sentado con respaldo.'
+    },
+    elevFrontales: {
+      id: 'elev-frontales', name: 'Elevaciones frontales', unit: 'reps', base: 10, step: 1, max: 15, sets: 3, peso: true, desde: '2026-12-30',
+      que: 'Deltoide frontal (parte de adelante del hombro).',
+      ponte: 'De pie, una mancuerna en cada mano delante de los muslos, palmas hacia el cuerpo y codos ligeramente doblados.',
+      pasos: ['Sube los brazos al frente hasta la altura de los hombros, no más.', 'Mantén los codos casi estirados y el cuerpo quieto.', 'Baja despacio hasta la posición inicial.', 'No uses impulso de la cadera.'],
+      respira: 'Suelta el aire al subir. Toma aire al bajar.',
+      errores: ['Balancear el cuerpo hacia atrás.', 'Subir más allá de la altura de los hombros.'],
+      facil: 'Usa mancuernas más ligeras o sube solo hasta la mitad.'
+    },
     flexDeclinadas: {
       id: 'flex-declinadas', name: 'Flexiones declinadas', unit: 'reps', base: 6, step: 1, max: 12, sets: 3, desde: '2026-12-24',
       que: 'Pecho y hombros. Progresión futura: no entra en la rutina hasta que domines las flexiones tradicionales.',
@@ -1865,8 +1892,16 @@
     EX.curlMartillo
   ] };
 
-  /* Miércoles y viernes mantienen la alternancia A/B. Mapa de referencia. */
-  var ROUTINES = { 1: ROUTINE_PUSH, 2: ROUTINE_PULL, 3: ROUTINE_B, 4: null, 5: ROUTINE_A, 6: null, 7: null };
+  /* Miércoles fijo: LEGS. Se aplica a todos los miércoles desde PLAN_SWITCH. */
+  var ROUTINE_LEGS = { id: 'LEGS', label: 'Miércoles - LEGS', focus: 'Piernas y hombros', exercises: [
+    EX.sentadilla,
+    EX.pmRumano,
+    EX.pressMilitar,
+    EX.elevFrontales
+  ] };
+
+  /* Viernes mantiene la alternancia A/B. Mapa de referencia. */
+  var ROUTINES = { 1: ROUTINE_PUSH, 2: ROUTINE_PULL, 3: ROUTINE_LEGS, 4: null, 5: ROUTINE_A, 6: null, 7: null };
 
   function trainingEnabled(train) {
     if (!train) return false;
@@ -2029,17 +2064,19 @@
     if (id === 'B') return ROUTINE_B;
     if (id === 'PUSH') return ROUTINE_PUSH;
     if (id === 'PULL') return ROUTINE_PULL;
+    if (id === 'LEGS') return ROUTINE_LEGS;
     return null;
   }
 
   function routineForDate(dateKey) {
     var plan = workoutPlan[dateKey];
     if (plan) {
-      if (plan.routine === 'A' || plan.routine === 'B' || plan.routine === 'PUSH' || plan.routine === 'PULL') return routineById(plan.routine);
+      if (plan.routine === 'A' || plan.routine === 'B' || plan.routine === 'PUSH' || plan.routine === 'PULL' || plan.routine === 'LEGS') return routineById(plan.routine);
       return null;
     }
     if (dateKey >= PLAN_SWITCH && weekdayOf(dateKey) === 1) return ROUTINE_PUSH;
     if (dateKey >= PLAN_SWITCH && weekdayOf(dateKey) === 2) return ROUTINE_PULL;
+    if (dateKey >= PLAN_SWITCH && weekdayOf(dateKey) === 3) return ROUTINE_LEGS;
     return routineById(defaultRoutineId(dateKey));
   }
 
