@@ -1900,8 +1900,10 @@
     EX.elevFrontales
   ] };
 
-  /* Viernes mantiene la alternancia A/B. Mapa de referencia. */
-  var ROUTINES = { 1: ROUTINE_PUSH, 2: ROUTINE_PULL, 3: ROUTINE_LEGS, 4: null, 5: ROUTINE_A, 6: null, 7: null };
+  /* Viernes fijo: PULL con la misma rutina del martes (comparte ejercicios y progresión). */
+  var ROUTINE_PULL_FRI = { id: 'PULL_V', label: 'Viernes - PULL', focus: 'Espalda y bíceps', exercises: ROUTINE_PULL.exercises };
+
+  var ROUTINES = { 1: ROUTINE_PUSH, 2: ROUTINE_PULL, 3: ROUTINE_LEGS, 4: null, 5: ROUTINE_PULL_FRI, 6: null, 7: null };
 
   function trainingEnabled(train) {
     if (!train) return false;
@@ -2065,18 +2067,20 @@
     if (id === 'PUSH') return ROUTINE_PUSH;
     if (id === 'PULL') return ROUTINE_PULL;
     if (id === 'LEGS') return ROUTINE_LEGS;
+    if (id === 'PULL_V') return ROUTINE_PULL_FRI;
     return null;
   }
 
   function routineForDate(dateKey) {
     var plan = workoutPlan[dateKey];
     if (plan) {
-      if (plan.routine === 'A' || plan.routine === 'B' || plan.routine === 'PUSH' || plan.routine === 'PULL' || plan.routine === 'LEGS') return routineById(plan.routine);
+      if (plan.routine === 'A' || plan.routine === 'B' || plan.routine === 'PUSH' || plan.routine === 'PULL' || plan.routine === 'LEGS' || plan.routine === 'PULL_V') return routineById(plan.routine);
       return null;
     }
     if (dateKey >= PLAN_SWITCH && weekdayOf(dateKey) === 1) return ROUTINE_PUSH;
     if (dateKey >= PLAN_SWITCH && weekdayOf(dateKey) === 2) return ROUTINE_PULL;
     if (dateKey >= PLAN_SWITCH && weekdayOf(dateKey) === 3) return ROUTINE_LEGS;
+    if (dateKey >= PLAN_SWITCH && weekdayOf(dateKey) === 5) return ROUTINE_PULL_FRI;
     return routineById(defaultRoutineId(dateKey));
   }
 
